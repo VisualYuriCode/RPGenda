@@ -2,6 +2,14 @@
 
 Data do levantamento: **27/10/2026**.
 
+**Atualização de organização Git — 28/11/2026:** backend, aplicativo Flutter e
+infraestrutura `wger-backend/docker` passaram a ser pastas versionadas diretamente
+pelo repositório RPGenda, sem submódulos. Os caminhos e os fontes foram
+preservados. Os históricos Git internos e o estado local anterior foram
+arquivados em um backup local ignorado pelo Git. Consulte o `README.md` da raiz
+para clonar e preparar o projeto em outro computador. As referências abaixo a
+diferenças locais do Git descrevem o levantamento de outubro, anterior à unificação.
+
 Este documento reúne a implementação RPGenda presente no workspace, suas pastas, arquivos, recursos visuais, configurações e evidências de validação. O levantamento foi feito por leitura dos fontes, documentação e diferenças locais do Git. Testes, builds, servidor e instalação no celular não foram executados novamente para produzir este inventário.
 
 ## 1. Visão geral
