@@ -1,8 +1,17 @@
 # RPGenda
 
+<p align="center">
+  <img src="wger-flutter/assets/rpgenda/logo.png" alt="Logo do RPGenda" width="350">
+</p>
+
 Aplicativo de treinos com quests, desenvolvido sobre o Flutter e o backend Django
 do Wger. Este repositorio contem o codigo do aplicativo, do backend e da
 infraestrutura Docker. Um clone comum inclui tudo, sem submodulos.
+
+## Telas no Figma
+
+[Abrir o design das telas do RPGenda no Figma](https://www.figma.com/design/weylcyY14ApShovzlavwJc?node-id=307-5581)
+— página **Telas front-end**, referência visual do aplicativo.
 
 ```text
 RPGenda/
