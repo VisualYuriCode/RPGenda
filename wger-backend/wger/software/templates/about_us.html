@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "About RPGenda" %}{% endblock %}
+
+{% block content %}
+    <p>{% translate "RPGenda is an open-source workout app that lets you build quests, record sets, and view your training history." %}</p>
+    <p>
+        {% translate "RPGenda is based on the Wger project and its contributors' work." %}
+        <a href="https://github.com/wger-project">{% translate "Original project" %}</a>
+    </p>
+    <ul>
+        <li><a href="https://github.com/VisualYuriCode/RPGenda">{% translate "Source code" %}</a></li>
+        <li><a href="https://github.com/VisualYuriCode/RPGenda/issues">{% translate "Report a problem" %}</a></li>
+        <li><a href="https://github.com/VisualYuriCode/RPGenda/blob/develop/wger-backend/LICENSE.txt">GNU AGPL v3</a></li>
+    </ul>
+{% endblock %}

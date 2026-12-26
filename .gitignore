@@ -1,0 +1,40 @@
+# Backups e configuracoes locais da estacao
+/.local-backups/
+/.agents/
+/.codex/
+/.aws/
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+local.properties
+
+# Dependencias, ambientes e artefatos gerados
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.dart_tool/
+.pub-cache/
+.gradle/
+build/
+coverage/
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Editores e sistema operacional
+.DS_Store
+Thumbs.db
+*.swp
