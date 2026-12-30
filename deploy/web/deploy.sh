@@ -6,6 +6,9 @@
 # Roda no seu computador (Git Bash no Windows), de qualquer pasta do repositório.
 # Manda o código como está na pasta, inclusive o que ainda não foi commitado, e o
 # servidor compila e troca o site. Precisa só de git e de acesso SSH ao VPS.
+#
+# Quanto demora: cerca de 1min30 quando algum arquivo Dart mudou (é o tempo do
+# compilador) e uns 15s quando só mudaram imagens, fontes ou a configuração do site.
 set -euo pipefail
 
 HOST=${RPGENDA_VPS:-root@177.7.39.108}
@@ -20,13 +23,25 @@ if [ -n "$(git status --porcelain -- wger-flutter deploy/web)" ]; then
 fi
 REV="$REV $(date -u +%Y-%m-%dT%H:%MZ)"
 
+# O build web não lê as outras plataformas, os testes nem a documentação, e eles são
+# quase metade do envio (só a pasta ios tem 3 MB de ícones e capturas de tela).
+FORA_DO_ENVIO=(android ios macos windows linux test test_data test_driver integration_test
+    fastlane flatpak docs tool .github)
+CAMINHOS=(wger-flutter deploy/web)
+for pasta in "${FORA_DO_ENVIO[@]}"; do
+    CAMINHOS+=(":(exclude)wger-flutter/$pasta")
+done
+
+# Cada envio chega numa pasta própria; o servidor enfileira os deploys (remote-build.sh).
+CHEGADA=$REMOTE/src.new.$(date +%s).$$
+
 echo ">> Enviando o código ($REV) para $HOST"
 # Arquivos versionados e os novos ainda não ignorados; builds e caches locais ficam de fora.
-git ls-files -z --cached --others --exclude-standard -- wger-flutter deploy/web \
+# Uma conexão só: o servidor desempacota e já começa a compilar.
+git ls-files -z --cached --others --exclude-standard -- "${CAMINHOS[@]}" \
     | tar --null --ignore-failed-read -T - -czf - \
-    | ssh "$HOST" "rm -rf $REMOTE/src.new && mkdir -p $REMOTE/src.new && tar -xzf - -C $REMOTE/src.new"
-
-ssh "$HOST" "REMOTE=$REMOTE REV='$REV' bash $REMOTE/src.new/deploy/web/remote-build.sh"
+    | ssh "$HOST" "mkdir -p $CHEGADA && tar -xzf - -C $CHEGADA \
+        && REMOTE=$REMOTE CHEGADA=$CHEGADA REV='$REV' bash $CHEGADA/deploy/web/remote-build.sh"
 
 echo ">> Conferindo $URL"
 PUBLICADA=$(curl -fsS "$URL/revisao.txt")
@@ -34,4 +49,4 @@ if [ "$PUBLICADA" != "$REV" ]; then
     echo "!! O site respondeu com a revisão '$PUBLICADA', esperava '$REV'" >&2
     exit 1
 fi
-echo ">> Pronto: $URL ($PUBLICADA)"
+echo ">> Pronto em ${SECONDS}s: $URL ($PUBLICADA)"

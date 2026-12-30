@@ -205,10 +205,13 @@ Para publicar o que esta na pasta, inclusive alteracoes ainda nao commitadas:
 bash deploy/web/deploy.sh
 ```
 
-Precisa de Git Bash e de acesso SSH ao VPS. O script envia `wger-flutter/` e
-`deploy/web/`, o servidor compila (uns 3 minutos) e troca o site so se o build
-terminar bem. A revisao no ar fica em `/revisao.txt`. No celular, basta
-recarregar a pagina; nao ha service worker guardando versao antiga.
+Precisa de Git Bash e de acesso SSH ao VPS. O script envia `wger-flutter/`
+(sem as pastas de outras plataformas, testes e documentacao) e `deploy/web/`,
+o servidor compila e troca o site so se o build terminar bem. Leva cerca de
+1min30 quando algum arquivo Dart mudou e uns 15s quando so mudaram imagens,
+fontes ou a configuracao do site. Dois deploys ao mesmo tempo entram em fila.
+A revisao no ar fica em `/revisao.txt`. No celular, basta recarregar a pagina;
+nao ha service worker guardando versao antiga.
 
 No VPS, tudo fica em `/root/rpgenda`: um nginx pequeno (`rpgenda-web`) entrega
 os arquivos e o nginx compartilhado da maquina cuida do HTTPS. O bloco que foi
