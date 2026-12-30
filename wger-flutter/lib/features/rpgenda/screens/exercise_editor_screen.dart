@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/rpgenda/controller.dart';
 import 'package:wger/features/rpgenda/models.dart';
-import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
 class RpgExerciseEditor extends ConsumerStatefulWidget {
@@ -105,22 +104,32 @@ class _RpgExerciseEditorState extends ConsumerState<RpgExerciseEditor> {
 
   Widget _number(String label, TextEditingController c, {bool decimal = false, int max = 3000}) =>
       Expanded(
-        child: TextFormField(
-          key: ValueKey(label),
-          controller: c,
-          decoration: rpgInput(label),
-          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-          onChanged: (_) => setState(() => _dirty = true),
-          validator: (v) {
-            final n = num.tryParse((v ?? '').replaceAll(',', '.'));
-            return n == null ||
-                    !n.isFinite ||
-                    n < (decimal ? 0 : 1) ||
-                    n > max ||
-                    (!decimal && n != n.roundToDouble())
-                ? 'Inválido'
-                : null;
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: rpgFieldLabel),
+            const SizedBox(height: 8),
+            TextFormField(
+              key: ValueKey(label),
+              controller: c,
+              textAlign: TextAlign.center,
+              // Pixelify Sans Medium 22.7 at 80% white, as in the Figma number boxes.
+              style: rpgFieldText.copyWith(fontSize: 22.7, color: const Color(0xCCFFFFFF)),
+              decoration: rpgNumberField(),
+              keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+              onChanged: (_) => setState(() => _dirty = true),
+              validator: (v) {
+                final n = num.tryParse((v ?? '').replaceAll(',', '.'));
+                return n == null ||
+                        !n.isFinite ||
+                        n < (decimal ? 0 : 1) ||
+                        n > max ||
+                        (!decimal && n != n.roundToDouble())
+                    ? 'Inválido'
+                    : null;
+              },
+            ),
+          ],
         ),
       );
   @override
@@ -153,17 +162,16 @@ class _RpgExerciseEditorState extends ConsumerState<RpgExerciseEditor> {
                   controller: _name,
                   readOnly: !_identityEditable,
                   maxLength: 80,
-                  decoration: rpgInput(
-                    'Nome do exercício',
-                  ).copyWith(floatingLabelBehavior: FloatingLabelBehavior.never),
+                  style: rpgFieldText,
+                  decoration: rpgField('Nome do exercício'),
                   onChanged: (_) => setState(() => _dirty = true),
                   validator: (v) =>
                       (v?.trim().length ?? 0) < 3 ? 'Use pelo menos 3 caracteres.' : null,
                 ),
               ),
-            const SizedBox(height: 24),
-            const Text('Grupo muscular'),
-            const SizedBox(height: 12),
+            if (_identityEditable) const SizedBox(height: 16),
+            const Text('Grupo muscular', style: rpgFieldLabel),
+            const SizedBox(height: 8),
             LayoutBuilder(
               builder: (context, c) => Wrap(
                 spacing: 8,
@@ -172,36 +180,28 @@ class _RpgExerciseEditorState extends ConsumerState<RpgExerciseEditor> {
                   for (final g in rpgMuscleGroups)
                     SizedBox(
                       width: (c.maxWidth - 16) / 3,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          foregroundColor: _group == g ? Colors.white : rpgendaText,
-                          backgroundColor: _group == g ? rpgendaOrange : rpgendaSurface,
-                          shape: const RoundedRectangleBorder(),
-                        ),
-                        onPressed: !_identityEditable
+                      child: RpgFilterChip(
+                        label: g,
+                        selected: _group == g,
+                        onTap: !_identityEditable
                             ? null
                             : () => setState(() {
                                 _group = g;
                                 _dirty = true;
                               }),
-                        child: Text(
-                          g,
-                          style: TextStyle(color: _group == g ? Colors.white : rpgendaText),
-                        ),
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 16),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _number('Séries', _sets, max: 30),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 _number('Reps', _reps),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 _number('Peso (kg)', _weight, decimal: true),
               ],
             ),

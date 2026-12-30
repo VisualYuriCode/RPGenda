@@ -50,7 +50,8 @@ class RpgQuests extends StatelessWidget {
                         )
                         .length;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      // With the 8 px every card leaves below it, the 20 px of "quests-list".
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: RpgPanel(
                         padding: EdgeInsets.zero,
                         child: InkWell(

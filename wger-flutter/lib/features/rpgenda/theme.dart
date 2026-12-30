@@ -35,10 +35,12 @@ ThemeData rpgendaTheme(ThemeData base) {
       checkColor: const WidgetStatePropertyAll(Colors.white),
     ),
     textTheme: text.copyWith(
+      // GrapeSoda has one weight (Medium in Figma); bold would be faked by smearing it.
       headlineSmall: const TextStyle(
         fontFamily: 'GrapeSoda',
         fontSize: 40,
-        fontWeight: FontWeight.bold,
+        height: 32 / 40,
+        leadingDistribution: TextLeadingDistribution.even,
         color: Colors.white,
       ),
     ),

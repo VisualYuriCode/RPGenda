@@ -181,7 +181,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    for (final font in ['GrapeSoda', 'Mokgech', 'Inter']) {
+    for (final font in ['GrapeSoda', 'Mokgech', 'Inter', 'PixelifySans']) {
       final loader = FontLoader(font)
         ..addFont(
           rootBundle.load(
@@ -244,7 +244,7 @@ void main() {
     await tester.pumpAndSettle();
     await capture('06-create-quest');
     await tester.enterText(find.byType(TextField).first, 'Treino A');
-    await tap('Adicionar');
+    await tap('+ Adicionar');
     await capture('08-catalogue');
     tester.view.physicalSize = const Size(320, 568);
     await tester.pumpAndSettle();

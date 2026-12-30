@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/repository.dart';
 import 'package:wger/features/rpgenda/screens/app.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
 class _MemoryStorage implements RpgendaStorage {
   String? value;
@@ -20,7 +21,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     // The real fonts: the test font is far wider and would wrap every label.
-    for (final font in ['GrapeSoda', 'Mokgech', 'Inter']) {
+    for (final font in ['GrapeSoda', 'Mokgech', 'Inter', 'PixelifySans']) {
       final file = font == 'Mokgech' ? 'Mokgech-Regular' : font;
       await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/rpgenda/$file.ttf'))).load();
     }
@@ -68,7 +69,18 @@ void main() {
         tester.getSize(find.widgetWithText(OutlinedButton, label).last).height;
     expect(height('Criar quest'), height('x'));
 
-    await tester.tap(find.text('Adicionar'));
+    // The measures of the footer in the Figma frames, which are 402 wide: a 259 px confirm
+    // button with a 44 px face, the 56 px "x" at the far end, and a 43.42 px glyph in it.
+    final confirm = tester.getRect(find.widgetWithText(OutlinedButton, 'Criar quest').last);
+    final close = tester.getRect(find.widgetWithText(OutlinedButton, 'x').last);
+    expect(confirm.size, const Size(259, 44));
+    expect(close.size, const Size(56, 44));
+    expect(confirm.left, 24);
+    expect(close.right, 402 - 24);
+    expect(tester.widget<Text>(find.text('x')).style!.fontSize, 43.42);
+    expect(tester.getSize(find.byType(PixelCloseButton)).height, 56);
+
+    await tester.tap(find.text('+ Adicionar'));
     await tester.pumpAndSettle();
     expect(height('Adicionar selecionados'), height('x'));
 

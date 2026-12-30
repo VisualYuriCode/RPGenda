@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 
-enum PixelButtonTone { primary, action, danger, completed }
+enum PixelButtonTone { primary, action, danger, neutral, completed }
 
-/// A keyboard-accessible button with the two-layer construction from Figma.
+/// Colours of one button: the face and its border, then the base under it with its
+/// dark outline and the light line that runs along its top.
+typedef _Palette = ({Color face, Color edge, Color base, Color outline, Color light});
+
+/// A keyboard-accessible button with the two-layer construction from Figma (component
+/// "Botão"): a 44 px face over a base that shows 12 px below it.
 class PixelButton extends StatelessWidget {
   const PixelButton({
     required this.child,
     required this.onPressed,
     this.tone = PixelButtonTone.primary,
     this.semanticLabel,
-    this.compact = false,
+    this.padding = const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
     super.key,
   });
 
@@ -18,56 +23,81 @@ class PixelButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final PixelButtonTone tone;
   final String? semanticLabel;
-  final bool compact;
+  final EdgeInsets padding;
+
+  static const faceHeight = 44.0;
+  static const baseHeight = 12.0;
+  static const border = 2.0;
 
   @override
   Widget build(BuildContext context) {
-    final (face, edge, shadow) = switch (tone) {
-      PixelButtonTone.primary => (rpgendaBlue, const Color(0xFF81A0FF), const Color(0xFF002186)),
-      PixelButtonTone.action => (rpgendaOrange, const Color(0xFFBF3500), const Color(0xFF792200)),
-      PixelButtonTone.danger => (
-        const Color(0xFFEB0100),
-        const Color(0xFFDD4A15),
-        const Color(0xFF6B0101),
+    final _Palette palette = switch (tone) {
+      PixelButtonTone.primary => (
+        face: rpgendaBlue,
+        edge: const Color(0xFF81A0FF),
+        base: const Color(0xFF002186),
+        outline: const Color(0xFF001453),
+        light: const Color(0xFFD4DFFF),
       ),
+      PixelButtonTone.action => (
+        face: rpgendaOrange,
+        edge: const Color(0xFFBF3500),
+        base: const Color(0xFF792200),
+        outline: const Color(0xFF431300),
+        light: const Color(0xFFF68A61),
+      ),
+      PixelButtonTone.danger => (
+        face: const Color(0xFFEB0100),
+        edge: const Color(0xFFEB0100),
+        base: const Color(0xFF6B0101),
+        outline: const Color(0xFF982F07),
+        light: const Color(0xFFFF7743),
+      ),
+      PixelButtonTone.neutral => (
+        face: const Color(0xFF9E9E9E),
+        edge: const Color(0xFF717171),
+        base: const Color(0xFF302E2E),
+        outline: const Color(0xFF4D4D4D),
+        light: const Color(0xFFDADADA),
+      ),
+      // Not a Figma component yet: keeps the flat base it always had.
       PixelButtonTone.completed => (
-        const Color(0xFF6ABE30),
-        const Color(0xFF323C39),
-        const Color(0xFF4B692F),
+        face: const Color(0xFF6ABE30),
+        edge: const Color(0xFF323C39),
+        base: const Color(0xFF4B692F),
+        outline: const Color(0xFF4B692F),
+        light: const Color(0xFF323C39),
       ),
     };
     return Semantics(
       label: semanticLabel,
       child: Opacity(
         opacity: onPressed == null ? 0.5 : 1,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              boxShadow: [BoxShadow(color: shadow, offset: const Offset(0, 10))],
-            ),
+        child: CustomPaint(
+          painter: _BasePainter(palette, lightLine: false),
+          // The light line sits on the bottom border of the face, so it is painted last.
+          foregroundPainter: _BasePainter(palette, lightLine: true),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: baseHeight),
             child: OutlinedButton(
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
-                backgroundColor: face,
-                disabledBackgroundColor: face,
-                foregroundColor: Colors.white,
-                disabledForegroundColor: Colors.white,
-                minimumSize: Size(48, compact ? 30 : 46),
-                // The shadow is drawn around the whole button box. With the padded tap
-                // target a compact button is laid out 48 tall, so its shadow came out
-                // twice as thick as the others.
+                backgroundColor: palette.face,
+                disabledBackgroundColor: palette.face,
+                foregroundColor: rpgendaText,
+                disabledForegroundColor: rpgendaText,
+                minimumSize: const Size(48, faceHeight),
+                // The base is drawn around the whole button box, so the box must not
+                // grow to the 48 px tap target.
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 8 : 16,
-                  vertical: compact ? 4 : 10,
-                ),
-                side: BorderSide(color: edge, width: 2),
+                padding: padding,
+                side: BorderSide(color: palette.edge, width: border),
                 shape: const RoundedRectangleBorder(),
-                textStyle: TextStyle(
+                // GrapeSoda has one weight; asking for bold makes Flutter smear the pixels.
+                textStyle: const TextStyle(
                   fontFamily: 'GrapeSoda',
-                  fontWeight: FontWeight.bold,
-                  fontSize: compact ? 20 : 26,
+                  fontSize: 22,
+                  height: 19.23 / 22,
                 ),
               ),
               child: child,
@@ -77,4 +107,177 @@ class PixelButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _BasePainter extends CustomPainter {
+  const _BasePainter(this.palette, {required this.lightLine});
+  final _Palette palette;
+  final bool lightLine;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const b = PixelButton.border;
+    // The base starts under the bottom border of the face.
+    final top = size.height - PixelButton.baseHeight - b;
+    final paint = Paint()..isAntiAlias = false;
+    if (lightLine) {
+      canvas.drawRect(Rect.fromLTWH(0, top, size.width, b), paint..color = palette.light);
+      return;
+    }
+    canvas.drawRect(Rect.fromLTRB(0, top, size.width, size.height), paint..color = palette.outline);
+    canvas.drawRect(
+      Rect.fromLTRB(b, top, size.width - b, size.height - b),
+      paint..color = palette.base,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BasePainter old) => old.palette != palette || old.lightLine != lightLine;
+}
+
+/// The red "x" that cancels a page (Figma: Botão, Propriedade 1=Fechar).
+class PixelCloseButton extends StatelessWidget {
+  const PixelCloseButton({required this.semanticLabel, required this.onPressed, super.key});
+  final String semanticLabel;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 56,
+    child: PixelButton(
+      tone: PixelButtonTone.danger,
+      semanticLabel: semanticLabel,
+      onPressed: onPressed,
+      // The glyph is as tall as the face, so there is no room for padding.
+      padding: EdgeInsets.zero,
+      child: const Text('x', style: TextStyle(fontSize: 43.42, height: 1, color: Colors.white)),
+    ),
+  );
+}
+
+/// The orange "+ Adicionar" button (Figma: Botão, Estado=Padrão). Its outline is pixel art
+/// with stepped corners, drawn on a grid of 1.5 px.
+class PixelNotchButton extends StatelessWidget {
+  const PixelNotchButton({
+    required this.label,
+    required this.onPressed,
+    this.semanticLabel,
+    super.key,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  final String? semanticLabel;
+
+  static const _u = 1.5;
+  static const height = 39 * _u;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: semanticLabel,
+    child: Opacity(
+      opacity: onPressed == null ? 0.5 : 1,
+      child: SizedBox(
+        height: height,
+        child: CustomPaint(
+          painter: const _NotchPainter(),
+          child: ClipPath(
+            clipper: const _NotchClipper(),
+            child: TextButton(
+              onPressed: onPressed,
+              style: TextButton.styleFrom(
+                foregroundColor: rpgendaText,
+                disabledForegroundColor: rpgendaText,
+                minimumSize: const Size(112, height),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                // The label is centred on the face, which is the top 28 rows of the art.
+                padding: const EdgeInsets.fromLTRB(15, _u, 15, 11 * _u),
+                shape: const RoundedRectangleBorder(),
+                textStyle: const TextStyle(fontFamily: 'PixelifySans', fontSize: 15),
+              ),
+              child: Text(label, maxLines: 1),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The outer edge of the art: each corner steps in by one, one and three pixels.
+  static Path _silhouette(Size size) {
+    const u = _u;
+    final w = size.width, h = size.height;
+    return Path()
+      ..moveTo(3 * u, 0)
+      ..lineTo(w - 3 * u, 0)
+      ..lineTo(w - 3 * u, u)
+      ..lineTo(w - 2 * u, u)
+      ..lineTo(w - 2 * u, 2 * u)
+      ..lineTo(w - u, 2 * u)
+      ..lineTo(w - u, 3 * u)
+      ..lineTo(w, 3 * u)
+      ..lineTo(w, h - 3 * u)
+      ..lineTo(w - u, h - 3 * u)
+      ..lineTo(w - u, h - 2 * u)
+      ..lineTo(w - 3 * u, h - 2 * u)
+      ..lineTo(w - 3 * u, h - u)
+      ..lineTo(w - 6 * u, h - u)
+      ..lineTo(w - 6 * u, h)
+      ..lineTo(6 * u, h)
+      ..lineTo(6 * u, h - u)
+      ..lineTo(3 * u, h - u)
+      ..lineTo(3 * u, h - 2 * u)
+      ..lineTo(u, h - 2 * u)
+      ..lineTo(u, h - 3 * u)
+      ..lineTo(0, h - 3 * u)
+      ..lineTo(0, 3 * u)
+      ..lineTo(u, 3 * u)
+      ..lineTo(u, 2 * u)
+      ..lineTo(2 * u, 2 * u)
+      ..lineTo(2 * u, u)
+      ..lineTo(3 * u, u)
+      ..close();
+  }
+}
+
+class _NotchClipper extends CustomClipper<Path> {
+  const _NotchClipper();
+  @override
+  Path getClip(Size size) => PixelNotchButton._silhouette(size);
+  @override
+  bool shouldReclip(_NotchClipper old) => false;
+}
+
+class _NotchPainter extends CustomPainter {
+  const _NotchPainter();
+  static const _outline = Color(0xFF441300);
+  static const _base = Color(0xFF792200);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const u = PixelNotchButton._u;
+    final w = size.width;
+    final paint = Paint()..isAntiAlias = false;
+    // Rows and columns of the art, measured from the left and from the right edge.
+    void rows(double inset, double from, double to, Color color) => canvas.drawRect(
+      Rect.fromLTRB(inset * u, from * u, w - inset * u, to * u),
+      paint..color = color,
+    );
+
+    canvas.drawPath(PixelNotchButton._silhouette(size), paint..color = _outline);
+    rows(1, 27, 36, _base);
+    rows(3, 36, 37, _base);
+    rows(6, 37, 38, _base);
+    rows(3, 1, 2, rpgendaOrange);
+    rows(2, 2, 3, rpgendaOrange);
+    rows(1, 3, 26, rpgendaOrange);
+    rows(3, 26, 27, rpgendaOrange);
+    rows(6, 27, 28, rpgendaOrange);
+    // The dark step where the face meets the base, on both sides.
+    for (final left in [3 * u, w - 6 * u]) {
+      canvas.drawRect(Rect.fromLTWH(left, 27 * u, 3 * u, u), paint..color = _outline);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NotchPainter old) => false;
 }

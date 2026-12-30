@@ -5,7 +5,6 @@ import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/rpgenda/controller.dart';
 import 'package:wger/features/rpgenda/models.dart';
 import 'package:wger/features/rpgenda/screens/exercise_editor_screen.dart';
-import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -70,48 +69,46 @@ class _RpgCatalogueState extends ConsumerState<RpgCatalogue> {
         children: [
           RpgHeading(replacing ? 'Trocar exercício' : 'Todos os Exercícios', back: replacing),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < 3; i++)
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
                 Expanded(
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: _tab == i ? rpgendaOrange : rpgendaText,
-                      side: BorderSide(color: _tab == i ? rpgendaOrange : Colors.transparent),
-                      shape: const RoundedRectangleBorder(),
-                    ),
-                    onPressed: () => setState(() => _tab = i),
-                    child: Text(['Todos', 'Criados', 'Padrão'][i]),
+                  child: RpgFilterChip(
+                    label: ['Todos', 'Criados', 'Padrão'][i],
+                    selected: _tab == i,
+                    onTap: () => setState(() => _tab = i),
                   ),
                 ),
+              ],
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: RpgSectionLabel(
                   !selecting || replacing
                       ? '${items.length} exercícios'
-                      : '${_selected.length} selecionados',
+                      : 'Exercícios selecionados (${_selected.length})',
                 ),
               ),
               if (localMode && !replacing)
-                PixelButton(
-                  tone: PixelButtonTone.action,
-                  compact: true,
+                PixelNotchButton(
+                  label: '+ Adicionar',
                   semanticLabel: 'Criar exercício',
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(builder: (_) => const RpgExerciseEditor()),
                   ),
-                  child: const Text('Adicionar'),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 24),
           RpgInputFrame(
             child: TextField(
-              decoration: rpgInput('Buscar exercício'),
+              style: rpgFieldText,
+              decoration: rpgField('Buscar exercício'),
               onChanged: (v) => setState(() => _search = v),
             ),
           ),

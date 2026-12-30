@@ -7,6 +7,48 @@ const rpgAssets = 'assets/rpgenda/';
 const questInk = Color(0xFF292016);
 const pixelTitle = TextStyle(fontFamily: 'GrapeSoda', fontSize: 40, color: Colors.white);
 
+/// The title of a page: GrapeSoda 40 on a 32 px line, as in every "Tela" frame in Figma.
+const rpgPageTitle = TextStyle(
+  fontFamily: 'GrapeSoda',
+  fontSize: 40,
+  height: 32 / 40,
+  leadingDistribution: TextLeadingDistribution.even,
+  color: Colors.white,
+);
+
+/// The label above a field ("Grupo Muscular", "Series"): Inter 13 at 70% white.
+const rpgFieldLabel = TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xB3FFFFFF));
+
+/// The text typed into a field and its placeholder: Pixelify Sans Medium 16.
+const rpgFieldText = TextStyle(
+  fontFamily: 'PixelifySans',
+  fontSize: 16,
+  fontWeight: FontWeight.w500,
+  fontVariations: [FontVariation('wght', 500)],
+  color: rpgendaText,
+);
+
+/// The small caption over a list ("EXERCÍCIOS NA QUEST (3)"), from the Figma component
+/// "Texto / Exercícios Selecionados": Pixelify Sans Bold 9.16, uppercase, 50% white.
+class RpgSectionLabel extends StatelessWidget {
+  const RpgSectionLabel(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: const TextStyle(
+      fontFamily: 'PixelifySans',
+      fontSize: 9.16,
+      height: 12.6 / 9.16,
+      leadingDistribution: TextLeadingDistribution.even,
+      letterSpacing: 0.47,
+      fontWeight: FontWeight.w700,
+      fontVariations: [FontVariation('wght', 700)],
+      color: Color(0x80FFFFFF),
+    ),
+  );
+}
+
 class SpriteCrop extends StatelessWidget {
   const SpriteCrop(
     this.asset, {
@@ -70,11 +112,11 @@ class RpgHeading extends StatelessWidget {
               child: SvgPicture.asset('${rpgAssets}2b99d.svg', width: 28.47, height: 21.096),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
         ],
         Row(
           children: [
-            Expanded(child: Text(title, style: style ?? pixelTitle)),
+            Expanded(child: Text(title, style: style ?? rpgPageTitle)),
             ?trailing,
           ],
         ),
@@ -83,20 +125,126 @@ class RpgHeading extends StatelessWidget {
   );
 }
 
+/// The card of the Figma lists and panels: a face with a 2 px border over an 18 px base,
+/// and 8 px to the next card.
 class RpgPanel extends StatelessWidget {
   const RpgPanel({required this.child, this.padding = const EdgeInsets.all(16), super.key});
   final Widget child;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 18),
-    padding: padding,
-    decoration: BoxDecoration(
-      color: rpgendaSurface,
-      border: Border.all(color: rpgendaSurfaceBorder),
-      boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(0, 10))],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: RpgCardBase(
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: rpgendaSurface,
+          border: Border.all(color: rpgendaSurfaceBorder, width: 2),
+        ),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
     ),
-    child: Material(type: MaterialType.transparency, child: child),
+  );
+}
+
+/// Draws the base of a card under [child]: black, with a dark outline and a light line
+/// along its top ("Rectangle 18" in the Figma components).
+class RpgCardBase extends StatelessWidget {
+  const RpgCardBase({required this.child, this.height = 18, super.key});
+  final Widget child;
+  final double height;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _CardBasePainter(height),
+    child: Padding(
+      padding: EdgeInsets.only(bottom: height),
+      child: child,
+    ),
+  );
+}
+
+class _CardBasePainter extends CustomPainter {
+  const _CardBasePainter(this.height);
+  final double height;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = size.height - height;
+    final paint = Paint()..isAntiAlias = false;
+    canvas.drawRect(
+      Rect.fromLTRB(0, top, size.width, size.height),
+      paint..color = const Color(0xFF252118),
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(2, top, size.width - 2, size.height - 2),
+      paint..color = const Color(0xFF060606),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, top, size.width, 2),
+      paint..color = const Color(0xFF6B6248),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CardBasePainter old) => old.height != height;
+}
+
+/// A filter or muscle-group chip (Figma component "Filtro"): a 31 px face over the card
+/// base. Selected, it stays pressed down, with only 6 px of the base showing.
+class RpgFilterChip extends StatelessWidget {
+  const RpgFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    enabled: onTap != null,
+    child: Opacity(
+      opacity: onTap == null && !selected ? 0.5 : 1,
+      child: Padding(
+        padding: EdgeInsets.only(top: selected ? 12 : 0),
+        child: RpgCardBase(
+          height: selected ? 6 : 18,
+          child: Material(
+            color: rpgendaSurface,
+            shape: Border.all(color: selected ? rpgendaOrange : rpgendaSurfaceBorder, width: 2),
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                height: 31,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          height: 20 / 12,
+                          leadingDistribution: TextLeadingDistribution.even,
+                          fontWeight: FontWeight.w500,
+                          fontVariations: [FontVariation('wght', 500)],
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -125,6 +273,36 @@ InputDecoration rpgInput(String label) => InputDecoration(
     borderSide: BorderSide(color: rpgendaOrange),
   ),
   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+);
+
+/// A text field with a placeholder instead of a label (Figma component "Campo"), to go
+/// inside an [RpgInputFrame]. Type with [rpgFieldText].
+InputDecoration rpgField(String placeholder) => rpgInput(placeholder).copyWith(
+  floatingLabelBehavior: FloatingLabelBehavior.never,
+  isDense: true,
+  labelStyle: rpgFieldText.copyWith(color: const Color(0xFF6B6B6B)),
+  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+);
+
+/// The box of a number in the exercise editor: no label, a 2 px orange border.
+InputDecoration rpgNumberField() => const InputDecoration(
+  counterText: '',
+  isDense: true,
+  filled: true,
+  fillColor: rpgendaBackground,
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.zero,
+    borderSide: BorderSide(color: rpgendaOrange, width: 2),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.zero,
+    borderSide: BorderSide(color: rpgendaOrange, width: 2),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.zero,
+    borderSide: BorderSide(color: rpgendaText, width: 2),
+  ),
+  contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
 );
 
 Future<bool> rpgConfirm(
@@ -170,7 +348,7 @@ class RpgPage extends StatelessWidget {
               children: [
                 Expanded(child: child),
                 if (footer != null)
-                  Padding(padding: const EdgeInsets.only(top: 12, bottom: 20), child: footer),
+                  Padding(padding: const EdgeInsets.only(top: 24, bottom: 24), child: footer),
               ],
             ),
           ),
@@ -180,41 +358,46 @@ class RpgPage extends StatelessWidget {
   );
 }
 
-/// The confirm and cancel pair at the bottom of a page. Both buttons share one height:
-/// the label shrinks to stay on one line instead of wrapping and outgrowing the cancel button.
+/// The confirm and cancel pair at the bottom of a page ("footer" in the Figma frames): the
+/// confirm button has a fixed width and the "x" sits at the far end. Both buttons share
+/// one height: the label shrinks to stay on one line instead of wrapping and outgrowing
+/// the cancel button.
 class RpgFooterActions extends StatelessWidget {
   const RpgFooterActions({
     required this.label,
     required this.onConfirm,
     required this.cancelLabel,
     required this.onCancel,
+    this.tone = PixelButtonTone.primary,
+    this.confirmWidth = 259,
     super.key,
   });
   final String label;
   final VoidCallback? onConfirm;
   final String cancelLabel;
   final VoidCallback? onCancel;
+  final PixelButtonTone tone;
+
+  /// 259 for the blue "Botão", 198 for the grey "botao edicao". Narrower on a small phone.
+  final double confirmWidth;
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
     child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: PixelButton(
-            onPressed: onConfirm,
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+        Flexible(
+          child: SizedBox(
+            width: confirmWidth,
+            child: PixelButton(
+              tone: tone,
+              onPressed: onConfirm,
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+            ),
           ),
         ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 56,
-          child: PixelButton(
-            tone: PixelButtonTone.danger,
-            semanticLabel: cancelLabel,
-            onPressed: onCancel,
-            child: const Text('x'),
-          ),
-        ),
+        const SizedBox(width: 24),
+        PixelCloseButton(semanticLabel: cancelLabel, onPressed: onCancel),
       ],
     ),
   );

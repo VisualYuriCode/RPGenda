@@ -75,14 +75,9 @@ class _ExerciseCatalogueScreenState extends ConsumerState<ExerciseCatalogueScree
       onPressed: enabled ? () => Navigator.of(context).pop<List<Exercise>>(selection) : null,
       child: Text(i18n.rpgendaAddSelected, textAlign: TextAlign.center),
     );
-    final cancel = SizedBox(
-      width: 56,
-      child: PixelButton(
-        tone: PixelButtonTone.danger,
-        semanticLabel: i18n.rpgendaCancel,
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('×'),
-      ),
+    final cancel = PixelCloseButton(
+      semanticLabel: i18n.rpgendaCancel,
+      onPressed: () => Navigator.of(context).pop(),
     );
     return SafeArea(
       top: false,

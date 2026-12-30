@@ -103,6 +103,9 @@ class _RpgQuestEditorState extends ConsumerState<RpgQuestEditor> {
           onConfirm: _busy ? null : _save,
           cancelLabel: 'Cancelar quest',
           onCancel: _busy ? null : _leave,
+          // In Figma the "Editar quest" frame saves with the grey "botao edicao".
+          tone: widget.quest == null ? PixelButtonTone.primary : PixelButtonTone.neutral,
+          confirmWidth: widget.quest == null ? 259 : 198,
         ),
         child: Column(
           children: [
@@ -110,26 +113,20 @@ class _RpgQuestEditorState extends ConsumerState<RpgQuestEditor> {
             RpgInputFrame(
               child: TextField(
                 controller: _name,
-                decoration: rpgInput(
-                  'Nome da quest',
-                ).copyWith(floatingLabelBehavior: FloatingLabelBehavior.never),
+                style: rpgFieldText,
+                decoration: rpgField('Nome da quest'),
                 maxLength: 20,
                 onChanged: (_) => setState(() => _dirty = true),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             Row(
               children: [
-                Expanded(child: Text('${_entries.length} exercícios')),
-                PixelButton(
-                  tone: PixelButtonTone.action,
-                  compact: true,
-                  onPressed: _busy ? null : _select,
-                  child: const Text('Adicionar'),
-                ),
+                Expanded(child: RpgSectionLabel('Exercícios na quest (${_entries.length})')),
+                PixelNotchButton(label: '+ Adicionar', onPressed: _busy ? null : _select),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Expanded(
               child: _entries.isEmpty
                   ? const Center(child: Text('Adicione os exercícios desta quest.'))
