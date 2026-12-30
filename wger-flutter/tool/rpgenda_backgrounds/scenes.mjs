@@ -204,6 +204,7 @@ export const scenes = {
     P.blocks(s, 0, 0, W - 1, FLOOR, { pal: ['#57524c', '#4f4a45', '#605b54', '#48443f'], mortar: '#26231f' });
     P.beam(s, 0, 9);
     for (let y = 44; y <= 244; y += 40) P.shelf(s, 12, 131, y);
+    s.shade(7, 12, 130, 239, 0.68);             // the gear sits back, behind the small captions
     woodFloor(s);
     woodPosts(s);
     P.crate(s, 9, 257, 14, 13); P.crate(s, 25, 260, 11, 10);
