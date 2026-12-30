@@ -1,9 +1,10 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/features/rpgenda/controller.dart';
-import 'package:wger/features/rpgenda/models.dart';
-import 'package:wger/features/rpgenda/screens/editors.dart';
+import 'package:wger/features/rpgenda/catalogue/screens/catalogue_screen.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -84,7 +85,8 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
   Future<void> _updateExercise(int position, Future<void> Function() action) async {
     final before = ref.read(rpgendaProvider).requireValue.active!;
     final id = before.quest.exercises[position].exerciseId;
-    final wasDone = before.sets.where((s) => s.exerciseId == id).every((s) => s.done);
+    final previous = before.sets.where((s) => s.exerciseId == id);
+    final wasDone = previous.isNotEmpty && previous.every((s) => s.done);
     await _run(() async {
       await action();
       if (!mounted) {
@@ -105,6 +107,23 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
         }
       }
     }, exerciseId: id);
+  }
+
+  Future<void> _removeSet(int exerciseId, int rowId, int number) async {
+    if (_busy ||
+        !await rpgConfirm(
+          context,
+          'Excluir série $number?',
+          'Tem certeza que deseja excluir esta série?',
+          accept: 'Excluir',
+        ) ||
+        !mounted) {
+      return;
+    }
+    await _run(
+      () => ref.read(rpgendaProvider.notifier).removeSet(exerciseId, rowId),
+      commitFields: false,
+    );
   }
 
   Future<void> _finish() async {
@@ -187,16 +206,38 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
       for (var i = 0; i < active.sets.length; i++)
         if (active.sets[i].exerciseId == p.exerciseId) i,
     ];
-    final done = indices.every((i) => active.sets[i].done);
+    final done = indices.isNotEmpty && indices.every((i) => active.sets[i].done);
     final name = data.exercise(p.exerciseId)?.name ?? 'Exercício';
     final key = _keys.putIfAbsent(p.exerciseId, () => GlobalKey());
+    final title = Row(
+      children: [
+        Expanded(
+          child: Text(name, style: pixelTitle.copyWith(fontSize: done ? 24 : 32)),
+        ),
+        IconButton(
+          tooltip: done ? 'Desmarcar todas as séries de $name' : 'Marcar todas as séries de $name',
+          onPressed: _busy || indices.isEmpty
+              ? null
+              : () => _updateExercise(
+                  position,
+                  () => ref
+                      .read(rpgendaProvider.notifier)
+                      .completeExercise(p.exerciseId, toggle: true),
+                ),
+          icon: Icon(
+            done ? Icons.check_circle : Icons.check_circle_outline,
+            color: done ? const Color(0xFF65C366) : null,
+          ),
+        ),
+      ],
+    );
     if (done && !_opened.contains(p.exerciseId)) {
       return RpgPanel(
         key: key,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(name, style: pixelTitle.copyWith(fontSize: 24)),
+            title,
             const SizedBox(height: 12),
             Center(
               child: PixelButton(
@@ -215,13 +256,8 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(name, style: pixelTitle.copyWith(fontSize: 32))),
-              if (done) const Icon(Icons.check_circle, color: Color(0xFF65C366)),
-            ],
-          ),
-          if (!done)
+          title,
+          if (!done && indices.isNotEmpty)
             TextButton.icon(
               onPressed: _busy ? null : () => _replaceExercise(p.exerciseId, active),
               icon: const Icon(Icons.swap_horiz),
@@ -231,62 +267,81 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
           for (var number = 0; number < indices.length; number++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 58,
-                    child: Text('Série ${number + 1}', style: const TextStyle(fontSize: 12)),
-                  ),
-                  Expanded(
-                    child: _SetField(
-                      key: _fields.putIfAbsent(
-                        (p.exerciseId, indices[number], 'reps'),
-                        () => GlobalKey<_SetFieldState>(),
+              child: RawGestureDetector(
+                behavior: HitTestBehavior.opaque,
+                gestures: {
+                  LongPressGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                        () => LongPressGestureRecognizer(duration: const Duration(seconds: 1)),
+                        (recognizer) => recognizer.onLongPress = _busy
+                            ? null
+                            : () => _removeSet(
+                                p.exerciseId,
+                                active.rowIdentity(indices[number]),
+                                number + 1,
+                              ),
                       ),
-                      value: active.sets[indices[number]].reps.toDouble(),
-                      label: 'Reps',
-                      decimal: false,
-                      enabled: !_busy,
-                      done: active.sets[indices[number]].done,
-                      onSave: (v) => ref
-                          .read(rpgendaProvider.notifier)
-                          .editSet(indices[number], reps: v.toInt()),
+                },
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 58,
+                      child: Text('Série ${number + 1}', style: const TextStyle(fontSize: 12)),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _SetField(
-                      key: _fields.putIfAbsent(
-                        (p.exerciseId, indices[number], 'weight'),
-                        () => GlobalKey<_SetFieldState>(),
+                    Expanded(
+                      child: _SetField(
+                        key: _fields.putIfAbsent(
+                          (p.exerciseId, active.rowIdentity(indices[number]), 'reps'),
+                          () => GlobalKey<_SetFieldState>(),
+                        ),
+                        value: active.sets[indices[number]].reps.toDouble(),
+                        label: 'Reps',
+                        decimal: false,
+                        enabled: !_busy,
+                        done: active.sets[indices[number]].done,
+                        onSave: (v) => ref
+                            .read(rpgendaProvider.notifier)
+                            .editSet(indices[number], reps: v.toInt()),
                       ),
-                      value: active.sets[indices[number]].weight,
-                      label: 'kg',
-                      decimal: true,
-                      enabled: !_busy,
-                      done: active.sets[indices[number]].done,
-                      onSave: (v) =>
-                          ref.read(rpgendaProvider.notifier).editSet(indices[number], weight: v),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    tooltip: 'Concluir série ${number + 1} de $name',
-                    onPressed: _busy
-                        ? null
-                        : () => _updateExercise(
-                            position,
-                            () => ref
-                                .read(rpgendaProvider.notifier)
-                                .editSet(indices[number], done: !active.sets[indices[number]].done),
-                          ),
-                    icon: SvgPicture.asset(
-                      '$rpgAssets${active.sets[indices[number]].done ? 'c64a4.svg' : 'faf57.svg'}',
-                      width: 42,
-                      height: 42,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SetField(
+                        key: _fields.putIfAbsent(
+                          (p.exerciseId, active.rowIdentity(indices[number]), 'weight'),
+                          () => GlobalKey<_SetFieldState>(),
+                        ),
+                        value: active.sets[indices[number]].weight,
+                        label: 'kg',
+                        decimal: true,
+                        enabled: !_busy,
+                        done: active.sets[indices[number]].done,
+                        onSave: (v) =>
+                            ref.read(rpgendaProvider.notifier).editSet(indices[number], weight: v),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    IconButton(
+                      tooltip: 'Concluir série ${number + 1} de $name',
+                      onPressed: _busy
+                          ? null
+                          : () => _updateExercise(
+                              position,
+                              () => ref
+                                  .read(rpgendaProvider.notifier)
+                                  .editSet(
+                                    indices[number],
+                                    done: !active.sets[indices[number]].done,
+                                  ),
+                            ),
+                      icon: SvgPicture.asset(
+                        '$rpgAssets${active.sets[indices[number]].done ? 'c64a4.svg' : 'faf57.svg'}',
+                        width: 42,
+                        height: 42,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           Row(

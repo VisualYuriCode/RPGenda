@@ -1,10 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wger/core/local_mode.dart';
 import 'package:wger/core/network/auth_notifier.dart';
-import 'package:wger/features/rpgenda/models.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 
 abstract interface class RpgendaStorage {
   Future<String?> read(String key);
@@ -35,26 +36,32 @@ class RpgendaRepository {
   RpgendaRepository(this.storage, this.key);
   final RpgendaStorage storage;
   final String key;
-  Future<RpgendaData> load() async {
+  Future<RpgendaData> load({bool includeCatalogue = false}) async {
     final raw = await storage.read(key);
-    if (raw == null) {
-      return const RpgendaData(exercises: starterExercises);
+    final saved = raw == null
+        ? const RpgendaData()
+        : RpgendaData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    if (!includeCatalogue) {
+      return saved;
     }
-    // Never replace corrupt user data with an empty state: surface a retryable error.
-    return RpgendaData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    final asset = await rootBundle.loadString('assets/rpgenda/exercises-ptbr.json');
+    final referenced = {
+      for (final quest in saved.quests)
+        for (final exercise in quest.exercises) exercise.exerciseId,
+      if (saved.active case final workout?)
+        for (final exercise in workout.quest.exercises) exercise.exerciseId,
+      for (final workout in saved.history)
+        for (final exercise in workout.quest.exercises) exercise.exerciseId,
+    };
+    return saved.copyWith(
+      exercises: [
+        for (final row in jsonDecode(asset) as List<dynamic>)
+          RpgExercise.fromJson(row as Map<String, dynamic>),
+        for (final exercise in saved.exercises)
+          if (referenced.contains(exercise.id)) exercise,
+      ],
+    );
   }
 
   Future<void> save(RpgendaData data) => storage.write(key, jsonEncode(data.toJson()));
 }
-
-// A small offline catalogue, not mock workout history or fabricated user progress.
-const starterExercises = [
-  RpgExercise(id: -1, name: 'Supino reto', group: 'Peito'),
-  RpgExercise(id: -2, name: 'Supino inclinado com halteres', group: 'Peito'),
-  RpgExercise(id: -3, name: 'Agachamento', group: 'Pernas'),
-  RpgExercise(id: -4, name: 'Rosca direta', group: 'Bíceps'),
-  RpgExercise(id: -5, name: 'Tríceps testa', group: 'Tríceps'),
-  RpgExercise(id: -6, name: 'Remada', group: 'Costas'),
-  RpgExercise(id: -7, name: 'Desenvolvimento', group: 'Ombros'),
-  RpgExercise(id: -8, name: 'Prancha', group: 'Core'),
-];

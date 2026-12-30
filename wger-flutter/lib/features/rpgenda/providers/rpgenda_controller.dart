@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/routines/models/day.dart';
-import 'package:wger/features/rpgenda/models.dart';
-import 'package:wger/features/rpgenda/repository.dart';
-import 'package:wger/features/rpgenda/wger_gateway.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_repository.dart';
+import 'package:wger/features/rpgenda/providers/wger_gateway.dart';
 
 final rpgendaProvider = AsyncNotifierProvider<RpgendaController, RpgendaData>(
   RpgendaController.new,
@@ -13,7 +13,7 @@ class RpgendaController extends AsyncNotifier<RpgendaData> {
   Future<void> _tail = Future.value();
   @override
   Future<RpgendaData> build() async {
-    final saved = await ref.watch(rpgendaRepositoryProvider).load();
+    final saved = await ref.watch(rpgendaRepositoryProvider).load(includeCatalogue: localMode);
     return localMode ? saved : ref.read(rpgendaGatewayProvider).load(saved);
   }
 
@@ -28,6 +28,17 @@ class RpgendaController extends AsyncNotifier<RpgendaData> {
   }
 
   int _nextId(Iterable<int> ids) => ids.fold<int>(0, (min, id) => id < min ? id : min) - 1;
+
+  Future<void> setAgendaEnabled(bool enabled) =>
+      _change((data) async => data.copyWith(agendaEnabled: enabled));
+
+  Future<void> toggleRestWeekday(int weekday) => _change((data) async {
+    final days = {...data.restWeekdays};
+    if (!days.remove(weekday)) {
+      days.add(weekday);
+    }
+    return data.copyWith(restWeekdays: days);
+  });
 
   Future<void> selectQuest(int id) => _change((data) async {
     if (!data.quests.any((q) => q.id == id)) {
@@ -153,7 +164,7 @@ class RpgendaController extends AsyncNotifier<RpgendaData> {
     return data.copyWith(active: active.copyWith(sets: sets));
   });
 
-  Future<void> completeExercise(int exerciseId) => _change((data) async {
+  Future<void> completeExercise(int exerciseId, {bool toggle = false}) => _change((data) async {
     final active = data.active;
     if (active == null) {
       throw StateError('Nenhum treino em andamento.');
@@ -163,9 +174,22 @@ class RpgendaController extends AsyncNotifier<RpgendaData> {
         if (active.sets[i].exerciseId == exerciseId) i,
     ];
     if (indices.isEmpty) {
-      throw StateError('Exercício não encontrado no treino.');
+      throw StateError('Preencha pelo menos uma linha do exercício');
     }
     final current = indices.map((i) => active.sets[i]).toList();
+    if (current.every((set) => set.done)) {
+      if (!toggle) {
+        return data;
+      }
+      final sets = [...active.sets];
+      for (final index in indices) {
+        final next = sets[index].copyWith(done: false, entered: true);
+        sets[index] = localMode
+            ? next
+            : await ref.read(rpgendaGatewayProvider).persistSet(active, index, next);
+      }
+      return data.copyWith(active: active.copyWith(sets: sets));
+    }
     final entered = current.where((set) => set.done || set.entered);
     List<RpgSet> previous = [];
     for (final workout in data.history.reversed) {
@@ -236,13 +260,17 @@ class RpgendaController extends AsyncNotifier<RpgendaData> {
       exercises[position] = exercises[position].copyWith(sets: completed);
       exercises.insert(position + 1, prescription);
     }
-    final sets = [
-      for (final set in active.sets)
-        if (set.exerciseId == exerciseId && !set.done)
-          RpgSet(exerciseId: replacementId, reps: prescription.reps, weight: prescription.weight)
-        else
-          set,
-    ];
+    final sets = active.sets.map((set) {
+      if (set.exerciseId == exerciseId && !set.done) {
+        return RpgSet(
+          exerciseId: replacementId,
+          reps: prescription.reps,
+          weight: prescription.weight,
+          rowId: set.rowId,
+        );
+      }
+      return set;
+    }).toList();
     final quest = RpgQuest(day: active.quest.day, exercises: exercises);
     return data.copyWith(
       active: active.copyWith(quest: quest, sets: sets),
@@ -254,19 +282,59 @@ class RpgendaController extends AsyncNotifier<RpgendaData> {
     if (active == null) {
       throw StateError('Nenhum treino em andamento.');
     }
+    final prescription = active.quest.exercises.firstWhere((p) => p.exerciseId == exerciseId);
     final existing = active.sets.where((s) => s.exerciseId == exerciseId).toList();
-    if (existing.isEmpty || existing.length >= 30) {
+    if (existing.length >= 30) {
       throw StateError('Limite de 30 séries por exercício.');
     }
-    final last = existing.last;
+    final last = existing.lastOrNull;
+    var nextRowId = 0;
+    for (var i = 0; i < active.sets.length; i++) {
+      final id = active.rowIdentity(i);
+      if (id >= nextRowId) {
+        nextRowId = id + 1;
+      }
+    }
     return data.copyWith(
       active: active.copyWith(
         sets: [
           ...active.sets,
-          RpgSet(exerciseId: exerciseId, reps: last.reps, weight: last.weight),
+          RpgSet(
+            exerciseId: exerciseId,
+            reps: last?.reps ?? prescription.reps,
+            weight: last?.weight ?? prescription.weight,
+            rowId: nextRowId,
+          ),
         ],
       ),
     );
+  });
+
+  Future<void> removeSet(int exerciseId, int rowId) => _change((data) async {
+    final active = data.active;
+    if (active == null) {
+      throw StateError('Nenhum treino em andamento.');
+    }
+    final index = active.sets
+        .asMap()
+        .entries
+        .where(
+          (entry) => entry.value.exerciseId == exerciseId && active.rowIdentity(entry.key) == rowId,
+        )
+        .map((entry) => entry.key)
+        .firstOrNull;
+    if (index == null) {
+      throw StateError('Série não encontrada.');
+    }
+    if (!localMode) {
+      final old = active.sets[index];
+      await ref.read(rpgendaGatewayProvider).persistSet(active, index, old.copyWith(done: false));
+    }
+    final sets = [
+      for (var i = 0; i < active.sets.length; i++)
+        if (i != index) active.sets[i].copyWith(rowId: active.rowIdentity(i)),
+    ];
+    return data.copyWith(active: active.copyWith(sets: sets));
   });
 
   Future<void> finishQuest({bool allowIncomplete = false}) => _change((data) async {

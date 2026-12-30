@@ -4,9 +4,99 @@
   <img src="wger-flutter/assets/rpgenda/logo.png" alt="Logo do RPGenda" width="350">
 </p>
 
-Aplicativo de treinos com quests, desenvolvido sobre o Flutter e o backend Django
-do Wger. Este repositorio contem o codigo do aplicativo, do backend e da
-infraestrutura Docker. Um clone comum inclui tudo, sem submodulos.
+O RPGenda é um aplicativo de treinos com quests, desenvolvido em Flutter sobre o
+backend Django do Wger. Este repositório reúne o aplicativo, o backend e a
+infraestrutura Docker em um único clone.
+
+## Estado atual
+
+- **Início** mostra o dia selecionado. Setas e gestos alternam as placas de dias,
+  com Ontem à esquerda e Amanhã à direita. Em Hoje, é possível retomar a sessão
+  ativa ou escolher **Novo treino** depois de salvar uma sessão. Na primeira
+  abertura, sem quests, **Criar minha quest** abre o editor.
+- **Mochila** reúne calendário e histórico. Toque em uma data para filtrar o
+  histórico e toque na caixa da data para voltar à lista completa. Toque em
+  uma sessão para ver o resumo, os exercícios e as séries registradas.
+  A Agenda começa desligada e o
+  histórico continua visível. Ao ligar a Agenda, o RPGenda sugere quests pela
+  ordem da rotina, considera os dias de descanso configurados e sugere descanso
+  após três dias consecutivos de treino. Várias sessões no mesmo dia aparecem
+  separadamente no histórico e contam como um único dia para essa regra.
+- **Minhas quests** permite montar e editar treinos. No modo local, o catálogo
+  oferece 873 exercícios em português empacotados com o app, com busca por nome
+  e filtro por grupo muscular. Quests e sessões antigas mantêm as referências
+  aos exercícios que já usavam.
+- **Treino ativo** permite editar séries, usar **Cabei**, marcar ou desmarcar
+  todas as séries pelo check do exercício, excluir uma série após pressioná-la
+  por um segundo e confirmar, e trocar as séries pendentes para outro
+  exercício. A troca vale para a sessão atual. Os blocos concluídos mostram o
+  nome do exercício e podem ser reabertos pelo botão **Cabado**.
+
+O modo local é o padrão. Quests, sessões e preferências da Agenda ficam neste
+aparelho. A integração autenticada com o Wger existe no código. A sincronização
+de treinos feitos offline e depois conectados ao servidor pelo celular ainda
+precisa de validação de ponta a ponta. A Agenda calcula as sugestões no Flutter.
+
+## Rotas em uso
+
+### Navegação do aplicativo
+
+As quatro abas e os fluxos próprios são destinos internos do Flutter. O
+[registro de rotas nomeadas](wger-flutter/lib/main.dart) também mantém entradas
+herdadas do Wger para telas auxiliares.
+
+| Entrada | Caminho no aplicativo |
+| --- | --- |
+| `/` e `/dashboard2` | A entrada padrão abre o RPGenda em modo local ou após autenticação. A rota herdada `/dashboard2` também aponta para o RPGenda. |
+| **Início**, **Mochila**, **Minhas quests** e **Configurações** | Abas do RPGenda. A Agenda e seu controle ON/OFF ficam na Mochila. |
+| **Criar minha quest**, **Editar quest**, **Aceitar quest** e **Retomar treino** | O editor e o treino ativo abrem por navegação interna. A confirmação da quest abre em diálogo. |
+| **Todos os Exercícios** e **Trocar exercício** | Abrem o catálogo do RPGenda. O mesmo catálogo atende à escolha de exercícios no editor da quest. |
+| `/exercises` → `/exercise-detail` | O caminho nomeado reaproveitado do Wger abre o catálogo integrado e o detalhe de um exercício. O fluxo local usa o catálogo de **Todos os Exercícios**. |
+| `/AboutPage`, `/measurement-categories` e `/trophies` | Telas auxiliares acessadas pelas configurações do RPGenda. Medidas e troféus ficam disponíveis no fluxo conectado. |
+| `/workout-plans-list`, `/routine-detail`, `/routine-edit`, `/gym-mode` e `/workout-logs` | Rotas registradas das telas herdadas de rotinas, modo de treino e logs do Wger. O treino das quests usa a tela própria do RPGenda. |
+
+### Backend e API
+
+As rotas abaixo correspondem ao Django, normalmente na porta `8000` em
+desenvolvimento. O fluxo local do RPGenda roda sem chamar esses endpoints.
+
+| Rotas | Uso no projeto |
+| --- | --- |
+| `/{idioma}/`, `/{idioma}/dashboard`, `/{idioma}/routine/` e `/{idioma}/exercise/` | Interface web herdada do Django, com caminhos localizados para a página inicial, o painel, as rotinas e os exercícios. |
+| `/api/v2/`, `/api/v2/schema` e `/api/v2/schema/ui` | Índice da API REST, esquema OpenAPI e interface Swagger. |
+| `/api/v2/version/`, `/api/v2/min-app-version/` e `/api/v2/min-server-version/` | Identificação do servidor e verificação de compatibilidade no fluxo conectado. |
+| `/allauth/app/v1/auth/login`, `/allauth/app/v1/auth/signup`, `/allauth/app/v1/auth/2fa/authenticate` e `/allauth/app/v1/tokens/refresh` | Autenticação herdada do Wger, incluindo cadastro, segundo fator e renovação. O perfil é acessado em `/api/v2/userprofile/`. |
+| `/api/v2/routine/`, `/api/v2/day/`, `/api/v2/slot/` e `/api/v2/slot-entry/` | Estrutura de rotinas. Uma quest corresponde a um dia da rotina. Cada exercício na quest tem uma entrada com prescrição própria. |
+| `/api/v2/sets-config/`, `/api/v2/repetitions-config/` e `/api/v2/weight-config/` | Séries, repetições e carga da prescrição no fluxo conectado. |
+| `/api/v2/routine/{id}/structure/`, `/api/v2/routine/{id}/date-sequence-display/` e `/api/v2/routine/{id}/date-sequence-gym/` | Carregamento da estrutura da rotina e das sequências do Wger. A Agenda local usa o histórico do próprio aparelho. |
+| `/api/v2/exerciseinfo/` e `/api/v2/exercisecategory/` | Consulta e classificação do catálogo Wger. As rotas herdadas `/api/v2/exercise/` e `/api/v2/exercise-submission/` também estão registradas no backend. |
+| `/api/v2/workoutsession/` e `/api/v2/workoutlog/` | API REST de sessões e séries registradas. O caminho de gravação do RPGenda conectado usa Drift e a fila do PowerSync. |
+| `/api/v2/powersync-token`, `/api/v2/powersync-keys` e `/api/v2/upload-powersync-data` | Credencial de sincronização, chaves públicas para o serviço e envio da fila de alterações. |
+| `/api/v2/measurement/`, `/api/v2/measurement-category/`, `/api/v2/trophy/` e `/api/v2/user-trophy/` | Recursos auxiliares de medidas e troféus do modo conectado. |
+
+Consulte o [roteamento Django](wger-backend/wger/urls.py) e o
+[adaptador do RPGenda](wger-flutter/lib/features/rpgenda/providers/wger_gateway.dart) para
+ver as chamadas por fluxo. **Agenda ON/OFF**, **Mochila** e **Novo treino** são
+recursos do aplicativo, acessíveis pela navegação descrita acima.
+
+### Organização das telas
+
+O módulo Flutter segue a organização por funcionalidade usada no Wger.
+Em `wger-flutter/lib/features/rpgenda/`, cada área mantém suas telas em
+`screens/` e seus componentes próprios em `widgets/` quando necessário.
+
+| Área | Pasta |
+| --- | --- |
+| Início | [`home/screens/`](wger-flutter/lib/features/rpgenda/home/screens/) |
+| Mochila e detalhes do treino salvo | [`bag/screens/`](wger-flutter/lib/features/rpgenda/bag/screens/) |
+| Quests, edição e prescrição | [`quests/screens/`](wger-flutter/lib/features/rpgenda/quests/screens/) |
+| Catálogos local e integrado ao Wger | [`catalogue/screens/`](wger-flutter/lib/features/rpgenda/catalogue/screens/) |
+| Treino ativo | [`workout/screens/`](wger-flutter/lib/features/rpgenda/workout/screens/) |
+| Configurações | [`settings/screens/`](wger-flutter/lib/features/rpgenda/settings/screens/) |
+
+`rpgenda_app.dart` coordena a abertura e as abas. Os modelos, providers e
+widgets compartilhados ficam respectivamente em `models/`, `providers/` e
+`widgets/` na raiz do módulo.
 
 ## Telas no Figma
 
@@ -78,6 +168,17 @@ Para verificar o modulo:
 ```bash
 flutter test test/features/rpgenda/
 ```
+
+Para abrir a prévia web local, execute estes comandos dentro de
+`wger-flutter/`. O servidor deve continuar ativo enquanto você usa a página.
+
+```bash
+flutter build web --no-web-resources-cdn --no-wasm-dry-run
+python -m http.server 8766 --bind 127.0.0.1 --directory build/web
+```
+
+Acesse `http://127.0.0.1:8766/`. Essa prévia serve o app Flutter. O Django usa
+a porta `8000` quando iniciado pelos comandos abaixo.
 
 Para ativar o caminho de autenticacao e sincronizacao herdado do Wger:
 
@@ -162,6 +263,6 @@ As bases sao [wger](https://github.com/wger-project/wger),
 autoria de cada projeto foram preservados nas respectivas pastas. As fontes
 visuais do RPGenda tambem mantem os arquivos de licenca fornecidos.
 
-Veja [o inventario](DOCUMENTACAO_APLICACOES_RPGENDA.md) para os detalhes das
-alteracoes de produto. O inventario de outubro descreve o estado anterior a
-unificacao Git de 28/11/2026; os nomes e caminhos do codigo foram mantidos.
+O [inventário da implementação](DOCUMENTACAO_APLICACOES_RPGENDA.md) e o
+[registro do fluxo e das decisões de produto](FLUXO_OITO_TELAS.md) preservam o
+contexto das etapas anteriores. O estado atual está resumido neste README.

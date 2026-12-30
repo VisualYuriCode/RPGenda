@@ -10,6 +10,9 @@ const rpgMuscleGroups = [
   'Core',
   'Cardio',
   'Glúteos',
+  'Panturrilhas',
+  'Antebraços',
+  'Pescoço',
 ];
 
 class RpgExercise {
@@ -17,6 +20,7 @@ class RpgExercise {
     required this.id,
     required this.name,
     required this.group,
+    this.sourceId,
     this.custom = false,
     this.sets = 3,
     this.reps = 8,
@@ -25,6 +29,7 @@ class RpgExercise {
   final int id;
   final String name;
   final String group;
+  final String? sourceId;
   final bool custom;
   final int sets;
   final int reps;
@@ -44,6 +49,7 @@ class RpgExercise {
     id: j['id'] as int,
     name: j['name'] as String,
     group: j['group'] as String,
+    sourceId: j['sourceId'] as String?,
     custom: j['custom'] as bool? ?? false,
     sets: j['sets'] as int? ?? 3,
     reps: j['reps'] as int? ?? 8,
@@ -120,6 +126,7 @@ class RpgSet {
     this.done = false,
     this.entered = false,
     this.logId,
+    this.rowId,
   });
   final int exerciseId;
   final int reps;
@@ -127,12 +134,14 @@ class RpgSet {
   final bool done;
   final bool entered;
   final String? logId;
+  final int? rowId;
   RpgSet copyWith({
     int? reps,
     double? weight,
     bool? done,
     bool? entered,
     String? logId,
+    int? rowId,
     bool clearLog = false,
   }) => RpgSet(
     exerciseId: exerciseId,
@@ -141,6 +150,7 @@ class RpgSet {
     done: done ?? this.done,
     entered: entered ?? this.entered,
     logId: clearLog ? null : logId ?? this.logId,
+    rowId: rowId ?? this.rowId,
   );
   Map<String, dynamic> toJson() => {
     'exerciseId': exerciseId,
@@ -149,6 +159,7 @@ class RpgSet {
     'done': done,
     'entered': entered,
     'logId': logId,
+    if (rowId != null) 'rowId': rowId,
   };
   factory RpgSet.fromJson(Map<String, dynamic> j) => RpgSet(
     exerciseId: j['exerciseId'] as int,
@@ -157,6 +168,7 @@ class RpgSet {
     done: j['done'] as bool,
     entered: j['entered'] as bool? ?? false,
     logId: j['logId'] as String?,
+    rowId: j['rowId'] as int?,
   );
 }
 
@@ -174,6 +186,7 @@ class RpgWorkout {
   final DateTime? ended;
   final List<RpgSet> sets;
   final String? serverSessionId;
+  int rowIdentity(int index) => sets[index].rowId ?? index;
   RpgWorkout copyWith({RpgQuest? quest, List<RpgSet>? sets, DateTime? ended}) => RpgWorkout(
     quest: quest ?? this.quest,
     started: started,
@@ -205,6 +218,8 @@ class RpgendaData {
     this.active,
     this.selectedQuestId,
     this.routineId = -1,
+    this.agendaEnabled = false,
+    this.restWeekdays = const {},
   });
   final List<RpgExercise> exercises;
   final List<RpgQuest> quests;
@@ -212,6 +227,8 @@ class RpgendaData {
   final RpgWorkout? active;
   final int? selectedQuestId;
   final int routineId;
+  final bool agendaEnabled;
+  final Set<int> restWeekdays;
   RpgQuest? get selectedQuest {
     for (final q in quests) {
       if (q.id == selectedQuestId) {
@@ -238,6 +255,8 @@ class RpgendaData {
     bool clearActive = false,
     int? selectedQuestId,
     int? routineId,
+    bool? agendaEnabled,
+    Set<int>? restWeekdays,
   }) => RpgendaData(
     exercises: exercises ?? this.exercises,
     quests: quests ?? this.quests,
@@ -245,15 +264,19 @@ class RpgendaData {
     active: clearActive ? null : active ?? this.active,
     selectedQuestId: selectedQuestId ?? this.selectedQuestId,
     routineId: routineId ?? this.routineId,
+    agendaEnabled: agendaEnabled ?? this.agendaEnabled,
+    restWeekdays: restWeekdays ?? this.restWeekdays,
   );
   Map<String, dynamic> toJson() => {
     'version': 1,
     'routineId': routineId,
     'selectedQuestId': selectedQuestId,
-    'exercises': exercises.map((e) => e.toJson()).toList(),
+    'exercises': exercises.where((e) => e.sourceId == null).map((e) => e.toJson()).toList(),
     'quests': quests.map((q) => q.toJson()).toList(),
     'history': history.map((s) => s.toJson()).toList(),
     'active': active?.toJson(),
+    'agendaEnabled': agendaEnabled,
+    'restWeekdays': restWeekdays.toList()..sort(),
   };
   factory RpgendaData.fromJson(Map<String, dynamic> j) {
     if (j['version'] != 1) {
@@ -262,6 +285,8 @@ class RpgendaData {
     return RpgendaData(
       routineId: j['routineId'] as int,
       selectedQuestId: j['selectedQuestId'] as int?,
+      agendaEnabled: j['agendaEnabled'] as bool? ?? false,
+      restWeekdays: (j['restWeekdays'] as List? ?? const []).cast<int>().toSet(),
       exercises: (j['exercises'] as List)
           .map((e) => RpgExercise.fromJson(e as Map<String, dynamic>))
           .toList(),
