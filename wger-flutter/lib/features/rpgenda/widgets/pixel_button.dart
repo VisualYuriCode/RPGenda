@@ -54,6 +54,10 @@ class PixelButton extends StatelessWidget {
                 foregroundColor: Colors.white,
                 disabledForegroundColor: Colors.white,
                 minimumSize: Size(48, compact ? 30 : 46),
+                // The shadow is drawn around the whole button box. With the padded tap
+                // target a compact button is laid out 48 tall, so its shadow came out
+                // twice as thick as the others.
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 padding: EdgeInsets.symmetric(
                   horizontal: compact ? 8 : 16,
                   vertical: compact ? 4 : 10,

@@ -54,27 +54,16 @@ class _RpgCatalogueState extends ConsumerState<RpgCatalogue> {
     return RpgPage(
       footer: !selecting
           ? null
-          : Row(
-              children: [
-                Expanded(
-                  child: PixelButton(
-                    onPressed: _selected.isEmpty
-                        ? null
-                        : () => Navigator.pop(
-                            context,
-                            replacing ? _selected.single : _selected.toList(),
-                          ),
-                    child: Text(replacing ? 'Confirmar troca' : 'Adicionar selecionados'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                PixelButton(
-                  tone: PixelButtonTone.danger,
-                  semanticLabel: 'Cancelar seleção',
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('x'),
-                ),
-              ],
+          : RpgFooterActions(
+              label: replacing ? 'Confirmar troca' : 'Adicionar selecionados',
+              onConfirm: _selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(
+                      context,
+                      replacing ? _selected.single : _selected.toList(),
+                    ),
+              cancelLabel: 'Cancelar seleção',
+              onCancel: () => Navigator.pop(context),
             ),
       child: Column(
         children: [
@@ -265,28 +254,15 @@ class _RpgQuestEditorState extends ConsumerState<RpgQuestEditor> {
         }
       },
       child: RpgPage(
-        footer: Row(
-          children: [
-            Expanded(
-              child: PixelButton(
-                onPressed: _busy ? null : _save,
-                child: Text(
-                  _busy
-                      ? 'Salvando…'
-                      : widget.quest == null
-                      ? 'Criar quest'
-                      : 'Salvar',
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            PixelButton(
-              tone: PixelButtonTone.danger,
-              onPressed: _busy ? null : _leave,
-              semanticLabel: 'Cancelar quest',
-              child: const Text('x'),
-            ),
-          ],
+        footer: RpgFooterActions(
+          label: _busy
+              ? 'Salvando…'
+              : widget.quest == null
+              ? 'Criar quest'
+              : 'Salvar',
+          onConfirm: _busy ? null : _save,
+          cancelLabel: 'Cancelar quest',
+          onCancel: _busy ? null : _leave,
         ),
         child: Column(
           children: [
@@ -506,28 +482,15 @@ class _RpgExerciseEditorState extends ConsumerState<RpgExerciseEditor> {
       }
     },
     child: RpgPage(
-      footer: Row(
-        children: [
-          Expanded(
-            child: PixelButton(
-              onPressed: _busy ? null : _save,
-              child: Text(
-                _busy
-                    ? 'Salvando…'
-                    : widget.exercise == null
-                    ? 'Criar exercício'
-                    : 'Salvar',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          PixelButton(
-            tone: PixelButtonTone.danger,
-            semanticLabel: 'Cancelar exercício',
-            onPressed: _busy ? null : _leave,
-            child: const Text('x'),
-          ),
-        ],
+      footer: RpgFooterActions(
+        label: _busy
+            ? 'Salvando…'
+            : widget.exercise == null
+            ? 'Criar exercício'
+            : 'Salvar',
+        onConfirm: _busy ? null : _save,
+        cancelLabel: 'Cancelar exercício',
+        onCancel: _busy ? null : _leave,
       ),
       child: Form(
         key: _form,

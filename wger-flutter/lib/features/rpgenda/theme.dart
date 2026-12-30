@@ -20,6 +20,20 @@ ThemeData rpgendaTheme(ThemeData base) {
       surface: rpgendaSurface,
       onSurface: rpgendaText,
     ),
+    // Square and flat like the rest of the pixel UI, instead of the rounded Material box.
+    checkboxTheme: CheckboxThemeData(
+      shape: const RoundedRectangleBorder(),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected) ? rpgendaOrange : rpgendaText,
+          width: 2,
+        ),
+      ),
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? rpgendaOrange : rpgendaBackground,
+      ),
+      checkColor: const WidgetStatePropertyAll(Colors.white),
+    ),
     textTheme: text.copyWith(
       headlineSmall: const TextStyle(
         fontFamily: 'GrapeSoda',

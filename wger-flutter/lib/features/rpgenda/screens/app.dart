@@ -130,6 +130,12 @@ class _Navigation extends StatelessWidget {
   const _Navigation({required this.selected, required this.onSelect});
   final int selected;
   final ValueChanged<int> onSelect;
+
+  // Resting icon sizes. The selected tab takes the wide slot and grows by
+  // [_selectedScale], which is the size of the scroll on the Figma Home.
+  static const _iconSizes = [Size(56, 62), Size(63.74, 62.29), Size(66, 34), Size(56, 62)];
+  static const _selectedScale = 1.4;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
@@ -139,7 +145,7 @@ class _Navigation extends StatelessWidget {
         children: [
           for (var i = 0; i < 4; i++)
             Expanded(
-              flex: i == 1 ? 3 : 2,
+              flex: selected == i ? 3 : 2,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Semantics(
@@ -168,7 +174,7 @@ class _Navigation extends StatelessWidget {
                                 ),
                                 Expanded(
                                   child: SvgPicture.asset(
-                                    '$rpgAssets${i == 1
+                                    '$rpgAssets${selected == i
                                         ? '0ba10.svg'
                                         : i == 0
                                         ? 'ee27b.svg'
@@ -188,17 +194,8 @@ class _Navigation extends StatelessWidget {
                             child: Center(
                               child: Opacity(
                                 opacity: selected == i ? 1 : .85,
-                                child: SizedBox(
-                                  width: i == 1
-                                      ? 89.24
-                                      : i == 2
-                                      ? 66
-                                      : 56,
-                                  height: i == 1
-                                      ? 87.2
-                                      : i == 2
-                                      ? 34
-                                      : 62,
+                                child: SizedBox.fromSize(
+                                  size: _iconSizes[i] * (selected == i ? _selectedScale : 1),
                                   child: i == 2
                                       ? const SpriteCrop(
                                           '023e5.png',

@@ -180,6 +180,46 @@ class RpgPage extends StatelessWidget {
   );
 }
 
+/// The confirm and cancel pair at the bottom of a page. Both buttons share one height:
+/// the label shrinks to stay on one line instead of wrapping and outgrowing the cancel button.
+class RpgFooterActions extends StatelessWidget {
+  const RpgFooterActions({
+    required this.label,
+    required this.onConfirm,
+    required this.cancelLabel,
+    required this.onCancel,
+    super.key,
+  });
+  final String label;
+  final VoidCallback? onConfirm;
+  final String cancelLabel;
+  final VoidCallback? onCancel;
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: PixelButton(
+            onPressed: onConfirm,
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 56,
+          child: PixelButton(
+            tone: PixelButtonTone.danger,
+            semanticLabel: cancelLabel,
+            onPressed: onCancel,
+            child: const Text('x'),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class Paper extends StatelessWidget {
   const Paper({required this.child, this.overlay = false, super.key});
   final Widget child;
