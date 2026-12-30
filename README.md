@@ -27,8 +27,8 @@ RPGenda/
 ├── wger-flutter/                     # App e recursos visuais do RPGenda
 ├── wger-backend/                     # API e aplicacao Django
 │   └── docker/                      # Infraestrutura Docker
-├── DOCUMENTACAO_APLICACOES_RPGENDA.md # Inventario da implementacao
-└── FLUXO_OITO_TELAS.md               # Fluxo e decisoes de produto
+├── deploy/web/                       # Publicacao do app web de teste
+└── docs/                             # Inventario e fluxo de produto
 ```
 
 ## Baixar em outro computador
@@ -185,6 +185,8 @@ As bases sao [wger](https://github.com/wger-project/wger),
 autoria de cada projeto foram preservados nas respectivas pastas. As fontes
 visuais do RPGenda tambem mantem os arquivos de licenca fornecidos.
 
-Veja [o inventario](DOCUMENTACAO_APLICACOES_RPGENDA.md) para os detalhes das
+Veja [o inventario](docs/DOCUMENTACAO_APLICACOES_RPGENDA.md) e
+[o fluxo de telas](docs/FLUXO_OITO_TELAS.md) para os detalhes das
 alteracoes de produto. O inventario de outubro descreve o estado anterior a
-unificacao Git de 28/11/2026; os nomes e caminhos do codigo foram mantidos.
+unificacao Git de 28/11/2026; os caminhos das telas acompanham a divisao em um
+arquivo por tela feita em 30/12/2026.
