@@ -34,7 +34,7 @@ class SplashScreen extends StatelessWidget {
             builder: (context, constraints) => Align(
               alignment: const Alignment(0, -0.096),
               child: Image.asset(
-                'assets/rpgenda/logo.png',
+                'assets/rpgenda/logo_transparent.png',
                 width: constraints.maxWidth.clamp(0, 402) * (348.87 / 401.98),
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.none,
