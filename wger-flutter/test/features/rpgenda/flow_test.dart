@@ -190,6 +190,11 @@ void main() {
     expect(initial.agendaEnabled, isFalse);
     expect(initial.exercises.length, 873);
     expect(initial.exercise(bench.id)?.group, 'Peito');
+    // Every group of the catalogue must be one the app can filter by.
+    expect(
+      initial.exercises.map((e) => e.group).toSet().difference(rpgMuscleGroups.toSet()),
+      isEmpty,
+    );
     final controller = c.read(rpgendaProvider.notifier);
     await controller.saveQuest(name: 'Treino A', exercises: [bench.prescription()]);
     await controller.saveQuest(name: 'Treino B', exercises: [squat.prescription()]);
