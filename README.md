@@ -91,6 +91,29 @@ normalmente e acessivel por `10.0.2.2`. A integracao RPGenda com servidor e
 PowerSync ainda precisa de validacao funcional; a presenca dos fontes nao
 significa que a sincronizacao esteja homologada.
 
+## Site de teste na web
+
+O app em modo local esta publicado em
+<https://rpgenda.177.7.39.108.sslip.io> para validar pelo celular. E o mesmo
+Flutter, compilado para web: nao ha login nem backend, e os dados ficam no
+navegador de cada aparelho (limpar os dados do site apaga tudo).
+
+Para publicar o que esta na pasta, inclusive alteracoes ainda nao commitadas:
+
+```bash
+bash deploy/web/deploy.sh
+```
+
+Precisa de Git Bash e de acesso SSH ao VPS. O script envia `wger-flutter/` e
+`deploy/web/`, o servidor compila (uns 3 minutos) e troca o site so se o build
+terminar bem. A revisao no ar fica em `/revisao.txt`. No celular, basta
+recarregar a pagina; nao ha service worker guardando versao antiga.
+
+No VPS, tudo fica em `/root/rpgenda`: um nginx pequeno (`rpgenda-web`) entrega
+os arquivos e o nginx compartilhado da maquina cuida do HTTPS. O bloco que foi
+acrescentado a ele esta em `deploy/web/vps-nginx-block.conf`; o certificado e
+renovado pelo certbot que ja roda la.
+
 ## Backend Django para desenvolvimento
 
 Instale Python 3.12 ou superior, compativel com as dependencias de

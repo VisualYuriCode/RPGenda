@@ -1,0 +1,2 @@
+# Estes arquivos rodam no servidor Linux: com CRLF o bash e o nginx quebram.
+* text=auto eol=lf

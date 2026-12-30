@@ -1,0 +1,47 @@
+# Site de teste do RPGenda (Flutter web em modo local) no VPS da Hostinger.
+# O VPS já tem um nginx nas portas 80/443 atendendo outros sites: aqui sobe só um nginx
+# pequeno com os arquivos do build, pendurado na rede daquele com o nome `rpgenda-web`.
+# Quem publica é o deploy.sh; este arquivo é copiado para /root/rpgenda no servidor.
+name: rpgenda
+
+services:
+  web:
+    image: nginx:1-alpine
+    restart: unless-stopped
+    # Sem porta aberta para fora: só o nginx do VPS, pela rede dele, fala com o site.
+    expose:
+      - "8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Monta a pasta de cima, não a `site`: o deploy troca `site` por outra pasta
+      # e um volume apontado direto para ela continuaria na antiga.
+      - ./www:/srv:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      proxy:
+        aliases:
+          - rpgenda-web
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-barber-app_lacasaloka-net}

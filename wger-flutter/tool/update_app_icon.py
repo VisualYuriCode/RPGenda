@@ -1,4 +1,4 @@
-"""Generate the favicon PNG and Android launcher resources from the RPGenda pixel SVG."""
+"""Generate the favicon PNG, Android launcher and web icons from the RPGenda pixel SVG."""
 
 from collections import defaultdict
 from math import hypot
@@ -13,6 +13,15 @@ BRAND = ROOT / 'wger-backend/wger/core/static/images/rpgenda'
 ANDROID_RES = ROOT / 'wger-flutter/android/app/src/main/res'
 SVG_NS = '{http://www.w3.org/2000/svg}'
 LAUNCHER_SIZES = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+WEB = ROOT / 'wger-flutter/web'
+# The artwork already carries its own solid background, so the maskable variants reuse it.
+WEB_ICONS = {
+    'favicon.png': 32,
+    'icons/Icon-192.png': 192,
+    'icons/Icon-512.png': 512,
+    'icons/Icon-maskable-192.png': 192,
+    'icons/Icon-maskable-512.png': 512,
+}
 
 
 def read_pixel_art():
@@ -113,6 +122,8 @@ def main():
         image.resize((size, size), Image.Resampling.NEAREST).save(
             ANDROID_RES / f'mipmap-{density}/ic_launcher.png'
         )
+    for name, size in WEB_ICONS.items():
+        image.resize((size, size), Image.Resampling.NEAREST).save(WEB / name)
     image.save(BRAND / 'favicon.png')
 
 
