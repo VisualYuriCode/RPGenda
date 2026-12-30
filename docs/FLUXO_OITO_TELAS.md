@@ -21,7 +21,7 @@ ser alterados para esta compilação.
 
 O código agora abre `RpgendaApp` como entrada principal após a autenticação
 (ou diretamente no modo local já existente). As dez telas da tabela abaixo
-estão implementadas em `wger-flutter/lib/features/rpgenda/screens/`, com as
+estão implementadas nas áreas de `wger-flutter/lib/features/rpgenda/`, com as
 fontes GrapeSoda/Mokgech fornecidas pelo usuário e assets exportados do Figma.
 As notas sobre adaptação parcial e o APK nas seções anteriores da implementação
 registram etapas históricas; o APK instalado anteriormente não contém esta versão.

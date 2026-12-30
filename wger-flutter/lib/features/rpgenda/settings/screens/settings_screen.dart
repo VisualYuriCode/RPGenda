@@ -3,13 +3,13 @@ import 'package:wger/core/local_mode.dart';
 import 'package:wger/core/widgets/about.dart';
 import 'package:wger/features/account/widgets/settings/health_sync.dart';
 import 'package:wger/features/measurements/screens/measurement_categories_screen.dart';
-import 'package:wger/features/rpgenda/screens/catalogue_screen.dart';
+import 'package:wger/features/rpgenda/catalogue/screens/catalogue_screen.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 import 'package:wger/features/trophies/screens/trophy_screen.dart';
 
-class RpgSettings extends StatelessWidget {
-  const RpgSettings();
+class RpgSettingsScreen extends StatelessWidget {
+  const RpgSettingsScreen({super.key});
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(24),

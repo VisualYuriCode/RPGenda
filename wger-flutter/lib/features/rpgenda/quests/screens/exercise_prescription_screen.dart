@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/local_mode.dart';
-import 'package:wger/features/rpgenda/controller.dart';
-import 'package:wger/features/rpgenda/models.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
 class RpgExerciseEditor extends ConsumerStatefulWidget {

@@ -12,7 +12,7 @@ import 'package:wger/features/routines/models/slot_entry.dart';
 import 'package:wger/features/routines/providers/routines_repository.dart';
 import 'package:wger/features/routines/providers/workout_logs_repository.dart';
 import 'package:wger/features/routines/providers/workout_session_repository.dart';
-import 'package:wger/features/rpgenda/models.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 
 final rpgendaGatewayProvider = Provider<RpgendaWgerGateway>((ref) => RpgendaWgerGateway(ref));
 
@@ -209,7 +209,9 @@ class RpgendaWgerGateway {
     final log = Log(
       id:
           previous.logId ??
-          (sessionId == null ? null : ps.uuid.v5(sessionId, 'rpgenda-set-$index')),
+          (sessionId == null
+              ? null
+              : ps.uuid.v5(sessionId, 'rpgenda-set-${workout.rowIdentity(index)}')),
       exerciseId: next.exerciseId,
       routineId: workout.quest.day.routineId,
       sessionId: sessionId,

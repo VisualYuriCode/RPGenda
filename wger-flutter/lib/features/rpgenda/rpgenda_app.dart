@@ -1,16 +1,18 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/local_mode.dart';
 import 'package:wger/core/splash_screen.dart';
 import 'package:wger/features/account/providers/timezone_sync.dart';
 import 'package:wger/features/health/providers/health_sync.dart';
-import 'package:wger/features/rpgenda/controller.dart';
-import 'package:wger/features/rpgenda/screens/history_screen.dart';
-import 'package:wger/features/rpgenda/screens/home_screen.dart';
-import 'package:wger/features/rpgenda/screens/quests_screen.dart';
-import 'package:wger/features/rpgenda/screens/settings_screen.dart';
+import 'package:wger/features/rpgenda/bag/screens/bag_screen.dart';
+import 'package:wger/features/rpgenda/home/screens/home_screen.dart';
+import 'package:wger/features/rpgenda/models/agenda.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
+import 'package:wger/features/rpgenda/quests/screens/quests_screen.dart';
+import 'package:wger/features/rpgenda/settings/screens/settings_screen.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/navigation_bar.dart';
@@ -93,11 +95,47 @@ class _Shell extends ConsumerStatefulWidget {
   ConsumerState<_Shell> createState() => _ShellState();
 }
 
-class _ShellState extends ConsumerState<_Shell> {
+class _ShellState extends ConsumerState<_Shell> with WidgetsBindingObserver {
   int _tab = 1;
+  Timer? _midnight;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleDayChange();
+  }
+
+  void _scheduleDayChange() {
+    _midnight?.cancel();
+    final now = clock.now();
+    _midnight = Timer(rpgShiftDay(rpgCalendarDay(now), 1).difference(now), _refreshDay);
+  }
+
+  void _refreshDay() {
+    if (mounted) {
+      setState(_scheduleDayChange);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshDay();
+    }
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(rpgendaProvider).requireValue;
+    final agenda = RpgAgenda(data, clock.now());
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -107,10 +145,14 @@ class _ShellState extends ConsumerState<_Shell> {
               children: [
                 Expanded(
                   child: switch (_tab) {
-                    0 => RpgHistory(data: data),
-                    1 => RpgHome(data: data, onQuests: () => setState(() => _tab = 2)),
-                    2 => RpgQuests(data: data),
-                    _ => const RpgSettings(),
+                    0 => RpgBag(data: data, agenda: agenda),
+                    1 => RpgHomeScreen(
+                      data: data,
+                      agenda: agenda,
+                      onNewWorkout: () => setState(() => _tab = 2),
+                    ),
+                    2 => RpgQuestsScreen(data: data),
+                    _ => const RpgSettingsScreen(),
                   },
                 ),
                 RpgNavigation(selected: _tab, onSelect: (index) => setState(() => _tab = index)),

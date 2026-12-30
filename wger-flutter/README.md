@@ -70,7 +70,7 @@ Para executar os testes existentes de autenticação e sincronização, use tamb
 
 ### Fluxo RPGenda — dez telas
 
-A entrada principal agora é `lib/features/rpgenda/screens/app.dart`, ligada em
+A entrada principal agora é `lib/features/rpgenda/rpgenda_app.dart`, ligada em
 `MainApp._getHomeScreen`. O fluxo inclui abertura, Home, Minhas quests,
 confirmação, treino ativo, criação de quest, criação de exercício, catálogo,
 edição de quest e edição de exercício. A mochila mostra o histórico; a engrenagem

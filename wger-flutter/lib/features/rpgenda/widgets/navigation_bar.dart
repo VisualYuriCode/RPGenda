@@ -27,7 +27,7 @@ class RpgNavigation extends StatelessWidget {
                 child: Semantics(
                   selected: selected == i,
                   child: Tooltip(
-                    message: ['Mochila: histórico', 'Início', 'Minhas quests', 'Configurações'][i],
+                    message: ['Mochila', 'Início', 'Minhas quests', 'Configurações'][i],
                     child: InkWell(
                       onTap: () => onSelect(i),
                       child: Stack(

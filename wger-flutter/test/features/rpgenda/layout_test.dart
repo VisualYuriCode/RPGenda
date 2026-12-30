@@ -2,8 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/features/rpgenda/repository.dart';
-import 'package:wger/features/rpgenda/screens/app.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_repository.dart';
+import 'package:wger/features/rpgenda/rpgenda_app.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -29,6 +30,8 @@ void main() {
       overrides: [rpgendaStorageProvider.overrideWithValue(_MemoryStorage())],
     );
     addTearDown(container.dispose);
+    // The exercise catalogue is a large asset, decoded off the test's fake clock.
+    await tester.runAsync(() => container.read(rpgendaProvider.future));
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -40,7 +43,7 @@ void main() {
 
   testWidgets('the wide slot of the bottom bar follows the selected tab', (tester) async {
     await openApp(tester, const Size(402, 900));
-    const tabs = ['Mochila: histórico', 'Início', 'Minhas quests', 'Configurações'];
+    const tabs = ['Mochila', 'Início', 'Minhas quests', 'Configurações'];
     double width(String tab) => tester.getSize(find.byTooltip(tab)).width;
 
     void expectWide(String selected) {
@@ -61,8 +64,6 @@ void main() {
   testWidgets('confirm and cancel share one height, also on a narrow phone', (tester) async {
     await openApp(tester, const Size(402, 900));
     await tester.tap(find.text('Criar minha quest'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Nova quest'));
     await tester.pumpAndSettle();
 
     double height(String label) =>

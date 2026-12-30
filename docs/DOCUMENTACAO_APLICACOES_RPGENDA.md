@@ -81,19 +81,19 @@ Os caminhos desta seção são relativos a `wger-flutter/`.
 
 | Tela ou destino | Arquivo | Comportamento aplicado |
 | --- | --- | --- |
-| Abertura | `lib/core/splash_screen.dart` e `lib/features/rpgenda/screens/app.dart` | Logo e abertura do fluxo RPGenda |
-| Home | `lib/features/rpgenda/screens/home_screen.dart` | Quest selecionada, estado inicial sem quest e retomada do treino ativo |
-| Minhas quests | `lib/features/rpgenda/screens/quests_screen.dart` | Lista de quests e acesso à criação, edição e seleção |
-| Confirmar quest | `lib/features/rpgenda/screens/quest_confirmation.dart` | Confirmação e troca da quest antes do treino |
-| Treino ativo | `lib/features/rpgenda/screens/workout_screen.dart` | Séries, repetições, carga, marcação e conclusão |
-| Criar quest | `lib/features/rpgenda/screens/quest_editor_screen.dart` | Composição de quest com exercícios e prescrições |
-| Criar exercício | `lib/features/rpgenda/screens/exercise_editor_screen.dart` | Cadastro de exercício personalizado |
-| Catálogo do fluxo | `lib/features/rpgenda/screens/catalogue_screen.dart` | Busca, filtros e seleção múltipla |
-| Editar quest | `lib/features/rpgenda/screens/quest_editor_screen.dart` | Alteração dos dados e exercícios da quest |
-| Editar exercício | `lib/features/rpgenda/screens/exercise_editor_screen.dart` | Alteração de exercício personalizado |
-| Histórico / mochila | `lib/features/rpgenda/screens/history_screen.dart` | Consulta das sessões concluídas |
-| Configurações / engrenagem | `lib/features/rpgenda/screens/settings_screen.dart` | Destino auxiliar e acesso ao catálogo |
-| Catálogo integrado ao Wger | `lib/features/rpgenda/screens/exercise_catalogue_screen.dart` | Rota de exercícios existente, consulta e seleção usando providers do Wger |
+| Abertura | `lib/core/splash_screen.dart` e `lib/features/rpgenda/rpgenda_app.dart` | Logo e abertura do fluxo RPGenda |
+| Home | `lib/features/rpgenda/home/screens/home_screen.dart` | Quest selecionada, estado inicial sem quest e retomada do treino ativo |
+| Minhas quests | `lib/features/rpgenda/quests/screens/quests_screen.dart` | Lista de quests e acesso à criação, edição e seleção |
+| Confirmar quest | `lib/features/rpgenda/quests/widgets/quest_confirmation.dart` | Confirmação e troca da quest antes do treino |
+| Treino ativo | `lib/features/rpgenda/workout/screens/workout_screen.dart` | Séries, repetições, carga, marcação e conclusão |
+| Criar quest | `lib/features/rpgenda/quests/screens/quest_editor_screen.dart` | Composição de quest com exercícios e prescrições |
+| Criar exercício | `lib/features/rpgenda/quests/screens/exercise_prescription_screen.dart` | Cadastro de exercício personalizado na versão inventariada |
+| Catálogo do fluxo | `lib/features/rpgenda/catalogue/screens/catalogue_screen.dart` | Busca, filtros e seleção múltipla |
+| Editar quest | `lib/features/rpgenda/quests/screens/quest_editor_screen.dart` | Alteração dos dados e exercícios da quest |
+| Editar exercício | `lib/features/rpgenda/quests/screens/exercise_prescription_screen.dart` | Editor de exercício e prescrição |
+| Histórico / mochila | `lib/features/rpgenda/bag/screens/bag_screen.dart` e `bag/screens/workout_details_screen.dart` | Agenda, calendário, sessões concluídas e detalhe de um treino |
+| Configurações / engrenagem | `lib/features/rpgenda/settings/screens/settings_screen.dart` | Destino auxiliar e acesso ao catálogo |
+| Catálogo integrado ao Wger | `lib/features/rpgenda/catalogue/screens/exercise_catalogue_screen.dart` | Rota de exercícios existente, consulta e seleção usando providers do Wger |
 
 Existem dois componentes de catálogo: `RpgCatalogue`, usado nos editores do fluxo principal, e `ExerciseCatalogueScreen`, usado na rota integrada ao Wger. Eles têm fontes de dados e contextos distintos.
 
@@ -133,22 +133,24 @@ A sessão ativa tem prioridade. Sem sessão ativa, a Home utiliza a quest escolh
 
 | Arquivo em `lib/features/rpgenda/` | Responsabilidade |
 | --- | --- |
-| `models.dart` | Modelos `RpgExercise`, `RpgPrescription`, `RpgQuest`, `RpgSet`, `RpgWorkout` e `RpgendaData`; representação dos dados persistidos |
-| `repository.dart` | Interface de armazenamento, implementação SharedPreferences e leitura/gravação do estado em JSON |
-| `controller.dart` | Carregamento e mudanças de estado: selecionar/salvar quest, salvar exercício, iniciar treino, editar/adicionar séries e finalizar |
-| `wger_gateway.dart` | Adaptação aos serviços e modelos do Wger para catálogo, quests, exercícios, sessões e logs |
+| `models/rpgenda_data.dart` | Modelos `RpgExercise`, `RpgPrescription`, `RpgQuest`, `RpgSet`, `RpgWorkout` e `RpgendaData`; representação dos dados persistidos |
+| `providers/rpgenda_repository.dart` | Interface de armazenamento, implementação SharedPreferences e leitura/gravação do estado em JSON |
+| `providers/rpgenda_controller.dart` | Carregamento e mudanças de estado: selecionar/salvar quest, salvar exercício, iniciar treino, editar/adicionar séries e finalizar |
+| `providers/wger_gateway.dart` | Adaptação aos serviços e modelos do Wger para catálogo, quests, exercícios, sessões e logs |
 | `theme.dart` | Cores, tipografia e aplicação do tema RPGenda |
-| `screens/app.dart` | Abertura e casca com as quatro abas |
-| `screens/home_screen.dart` | Home: quest de hoje, estado sem quest e retomada do treino ativo |
-| `screens/quests_screen.dart` | Lista de quests e acesso à criação, edição e seleção |
-| `screens/quest_confirmation.dart` | Confirmação da quest e troca antes do treino |
-| `screens/history_screen.dart` | Mochila: histórico de treinos concluídos |
-| `screens/settings_screen.dart` | Engrenagem: configurações e acesso ao catálogo |
-| `screens/catalogue_screen.dart` | Catálogo do fluxo: busca, filtros, seleção múltipla e troca de exercício |
-| `screens/quest_editor_screen.dart` | Criação e edição de quest |
-| `screens/exercise_editor_screen.dart` | Criação e edição de exercício |
-| `screens/workout_screen.dart` | Execução e edição das séries do treino |
-| `screens/exercise_catalogue_screen.dart` | Catálogo conectado aos providers existentes do Wger |
+| `rpgenda_app.dart` | Abertura e casca com as quatro abas |
+| `home/screens/home_screen.dart` | Home: quest do dia (hoje, ontem, amanhã), sugestão da agenda e retomada do treino ativo |
+| `quests/screens/quests_screen.dart` | Lista de quests e acesso à criação, edição e seleção |
+| `quests/widgets/quest_confirmation.dart` | Confirmação da quest e troca antes do treino |
+| `quests/screens/quest_editor_screen.dart` | Criação e edição de quest |
+| `quests/screens/exercise_prescription_screen.dart` | Séries, repetições e carga de um exercício da quest |
+| `bag/screens/bag_screen.dart` | Mochila: agenda, calendário e histórico de treinos concluídos |
+| `bag/screens/workout_details_screen.dart` | Detalhe de um treino concluído |
+| `settings/screens/settings_screen.dart` | Engrenagem: configurações e acesso ao catálogo |
+| `catalogue/screens/catalogue_screen.dart` | Catálogo do fluxo: busca, filtro por grupo, seleção múltipla e troca de exercício |
+| `workout/screens/workout_screen.dart` | Execução e edição das séries do treino |
+| `catalogue/screens/exercise_catalogue_screen.dart` | Catálogo conectado aos providers existentes do Wger |
+| `models/agenda.dart` | Cálculo da agenda: histórico por dia e sugestão de treino ou descanso |
 | `widgets/pixel_button.dart` | Botão reutilizável com tons primário, ação e perigo |
 | `widgets/navigation_bar.dart` | Barra inferior; a aba selecionada ocupa o espaço largo |
 | `widgets/design.dart` | Componentes `SpriteCrop`, `RpgHeading`, `RpgPanel`, `RpgInputFrame`, `RpgPage`, `RpgFooterActions`, `Paper` e `RpgPlayerHeader` |

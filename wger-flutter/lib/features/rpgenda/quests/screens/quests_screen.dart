@@ -1,14 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/features/rpgenda/models.dart';
-import 'package:wger/features/rpgenda/screens/quest_confirmation.dart';
-import 'package:wger/features/rpgenda/screens/quest_editor_screen.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
+import 'package:wger/features/rpgenda/quests/screens/quest_editor_screen.dart';
+import 'package:wger/features/rpgenda/quests/widgets/quest_confirmation.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
-class RpgQuests extends StatelessWidget {
-  const RpgQuests({required this.data});
+class RpgQuestsScreen extends StatelessWidget {
+  const RpgQuestsScreen({required this.data, super.key});
   final RpgendaData data;
   @override
   Widget build(BuildContext context) => Padding(
@@ -163,5 +165,18 @@ class RpgQuests extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+Future<void> showQuest(BuildContext context, RpgQuest quest) => showDialog<void>(
+  context: context,
+  builder: (_) => RpgQuestConfirmation(quest: quest, questPicker: (_) => _QuestPicker()),
+);
+
+class _QuestPicker extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(title: const Text('Escolher quest')),
+    body: SafeArea(child: RpgQuestsScreen(data: ref.watch(rpgendaProvider).requireValue)),
   );
 }

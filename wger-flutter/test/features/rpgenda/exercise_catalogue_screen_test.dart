@@ -12,7 +12,7 @@ import 'package:wger/core/splash_screen.dart';
 import 'package:wger/features/exercises/models/exercise.dart';
 import 'package:wger/features/exercises/providers/exercises_notifier.dart';
 import 'package:wger/features/exercises/screens/exercise_screen.dart';
-import 'package:wger/features/rpgenda/screens/exercise_catalogue_screen.dart';
+import 'package:wger/features/rpgenda/catalogue/screens/exercise_catalogue_screen.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 import 'package:wger/l10n/localizations_delegates.dart';

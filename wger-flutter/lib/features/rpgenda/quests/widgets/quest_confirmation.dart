@@ -1,26 +1,19 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/features/rpgenda/controller.dart';
-import 'package:wger/features/rpgenda/models.dart';
-import 'package:wger/features/rpgenda/screens/quests_screen.dart';
-import 'package:wger/features/rpgenda/screens/workout_screen.dart';
+import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
+import 'package:wger/features/rpgenda/workout/screens/workout_screen.dart';
 
-Future<void> showQuest(BuildContext context, RpgQuest quest) => showDialog<void>(
-  context: context,
-  builder: (_) => _QuestConfirmation(quest: quest),
-);
-
-class _QuestConfirmation extends ConsumerStatefulWidget {
-  const _QuestConfirmation({required this.quest});
+class RpgQuestConfirmation extends ConsumerStatefulWidget {
+  const RpgQuestConfirmation({required this.quest, required this.questPicker, super.key});
   final RpgQuest quest;
+  final WidgetBuilder questPicker;
   @override
-  ConsumerState<_QuestConfirmation> createState() => _QuestConfirmationState();
+  ConsumerState<RpgQuestConfirmation> createState() => _QuestConfirmationState();
 }
 
-class _QuestConfirmationState extends ConsumerState<_QuestConfirmation> {
+class _QuestConfirmationState extends ConsumerState<RpgQuestConfirmation> {
   bool _busy = false;
   @override
   Widget build(BuildContext context) {
@@ -109,7 +102,7 @@ class _QuestConfirmationState extends ConsumerState<_QuestConfirmation> {
                           Navigator.pop(context);
                           Navigator.push(
                             context,
-                            MaterialPageRoute<void>(builder: (_) => _QuestPicker()),
+                            MaterialPageRoute<void>(builder: widget.questPicker),
                           );
                         },
                   child: const Text(
@@ -124,12 +117,4 @@ class _QuestConfirmationState extends ConsumerState<_QuestConfirmation> {
       ),
     );
   }
-}
-
-class _QuestPicker extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Escolher quest')),
-    body: SafeArea(child: RpgQuests(data: ref.watch(rpgendaProvider).requireValue)),
-  );
 }
