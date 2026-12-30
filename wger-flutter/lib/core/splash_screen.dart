@@ -17,7 +17,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
-import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen();
@@ -25,18 +25,21 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // Authentication owns the transition; a fixed timer could expose the home
     // screen before credentials and the local database are ready.
-    return Scaffold(
-      backgroundColor: rpgendaBackground,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => Align(
-            alignment: const Alignment(0, -0.096),
-            child: Image.asset(
-              'assets/rpgenda/logo.png',
-              width: constraints.maxWidth.clamp(0, 402) * (348.87 / 401.98),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.none,
-              semanticLabel: 'RPGenda',
+    return RpgBackground(
+      RpgBackdrop.splash,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => Align(
+              alignment: const Alignment(0, -0.096),
+              child: Image.asset(
+                'assets/rpgenda/logo_transparent.png',
+                width: constraints.maxWidth.clamp(0, 402) * (348.87 / 401.98),
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.none,
+                semanticLabel: 'RPGenda',
+              ),
             ),
           ),
         ),

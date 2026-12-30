@@ -6,6 +6,7 @@ import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/quests/screens/quest_editor_screen.dart';
 import 'package:wger/features/rpgenda/quests/widgets/quest_confirmation.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -175,8 +176,12 @@ Future<void> showQuest(BuildContext context, RpgQuest quest) => showDialog<void>
 
 class _QuestPicker extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Escolher quest')),
-    body: SafeArea(child: RpgQuestsScreen(data: ref.watch(rpgendaProvider).requireValue)),
+  Widget build(BuildContext context, WidgetRef ref) => RpgBackground(
+    RpgBackdrop.quests,
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Escolher quest')),
+      body: SafeArea(child: RpgQuestsScreen(data: ref.watch(rpgendaProvider).requireValue)),
+    ),
   );
 }

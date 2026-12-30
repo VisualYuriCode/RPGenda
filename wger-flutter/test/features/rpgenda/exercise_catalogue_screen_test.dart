@@ -231,7 +231,7 @@ void main() {
     );
     await tester.runAsync(
       () => precacheImage(
-        const AssetImage('assets/rpgenda/logo.png'),
+        const AssetImage('assets/rpgenda/logo_transparent.png'),
         captureKey.currentContext!,
       ),
     );

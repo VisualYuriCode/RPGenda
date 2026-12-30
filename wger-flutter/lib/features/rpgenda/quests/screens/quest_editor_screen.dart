@@ -4,6 +4,7 @@ import 'package:wger/features/rpgenda/catalogue/screens/catalogue_screen.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/quests/screens/exercise_prescription_screen.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -94,6 +95,7 @@ class _RpgQuestEditorState extends ConsumerState<RpgQuestEditor> {
         }
       },
       child: RpgPage(
+        backdrop: RpgBackdrop.questEditor,
         footer: RpgFooterActions(
           label: _busy
               ? 'Salvando…'

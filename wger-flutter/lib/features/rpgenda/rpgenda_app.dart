@@ -14,6 +14,7 @@ import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/quests/screens/quests_screen.dart';
 import 'package:wger/features/rpgenda/settings/screens/settings_screen.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/navigation_bar.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
@@ -136,27 +137,36 @@ class _ShellState extends ConsumerState<_Shell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final data = ref.watch(rpgendaProvider).requireValue;
     final agenda = RpgAgenda(data, clock.now());
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Column(
-              children: [
-                Expanded(
-                  child: switch (_tab) {
-                    0 => RpgBag(data: data, agenda: agenda),
-                    1 => RpgHomeScreen(
-                      data: data,
-                      agenda: agenda,
-                      onNewWorkout: () => setState(() => _tab = 2),
-                    ),
-                    2 => RpgQuestsScreen(data: data),
-                    _ => const RpgSettingsScreen(),
-                  },
-                ),
-                RpgNavigation(selected: _tab, onSelect: (index) => setState(() => _tab = index)),
-              ],
+    return RpgBackground(
+      switch (_tab) {
+        0 => RpgBackdrop.history,
+        1 => RpgBackdrop.home,
+        2 => RpgBackdrop.quests,
+        _ => RpgBackdrop.settings,
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: switch (_tab) {
+                      0 => RpgBag(data: data, agenda: agenda),
+                      1 => RpgHomeScreen(
+                        data: data,
+                        agenda: agenda,
+                        onNewWorkout: () => setState(() => _tab = 2),
+                      ),
+                      2 => RpgQuestsScreen(data: data),
+                      _ => const RpgSettingsScreen(),
+                    },
+                  ),
+                  RpgNavigation(selected: _tab, onSelect: (index) => setState(() => _tab = index)),
+                ],
+              ),
             ),
           ),
         ),

@@ -4,6 +4,7 @@ import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
 /// The same catalogue supports browsing and selecting into a quest draft.
@@ -61,6 +62,7 @@ class _RpgCatalogueState extends ConsumerState<RpgCatalogue> {
         )
         .toList();
     return RpgPage(
+      backdrop: RpgBackdrop.catalogue,
       footer: !selecting
           ? null
           : RpgFooterActions(

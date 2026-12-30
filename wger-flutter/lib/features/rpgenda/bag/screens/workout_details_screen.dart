@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
 String formatWorkoutDuration(RpgWorkout workout) {
@@ -36,6 +37,7 @@ class RpgWorkoutDetailsScreen extends StatelessWidget {
       ...setsByExercise.keys,
     };
     return RpgPage(
+      backdrop: RpgBackdrop.history,
       child: ListView(
         children: [
           RpgHeading(workout.quest.name),
