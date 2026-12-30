@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
 const rpgAssets = 'assets/rpgenda/';
@@ -333,23 +334,28 @@ void rpgError(BuildContext context, Object error) {
 }
 
 class RpgPage extends StatelessWidget {
-  const RpgPage({required this.child, this.footer, super.key});
+  const RpgPage({required this.backdrop, required this.child, this.footer, super.key});
+  final RpgBackdrop backdrop;
   final Widget child;
   final Widget? footer;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              children: [
-                Expanded(child: child),
-                if (footer != null)
-                  Padding(padding: const EdgeInsets.only(top: 24, bottom: 24), child: footer),
-              ],
+  Widget build(BuildContext context) => RpgBackground(
+    backdrop,
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  Expanded(child: child),
+                  if (footer != null)
+                    Padding(padding: const EdgeInsets.only(top: 24, bottom: 24), child: footer),
+                ],
+              ),
             ),
           ),
         ),

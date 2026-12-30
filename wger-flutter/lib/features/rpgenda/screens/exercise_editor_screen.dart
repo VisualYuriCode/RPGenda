@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/rpgenda/controller.dart';
 import 'package:wger/features/rpgenda/models.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
 class RpgExerciseEditor extends ConsumerStatefulWidget {
@@ -141,6 +142,7 @@ class _RpgExerciseEditorState extends ConsumerState<RpgExerciseEditor> {
       }
     },
     child: RpgPage(
+      backdrop: RpgBackdrop.exerciseEditor,
       footer: RpgFooterActions(
         label: _busy
             ? 'Salvando…'

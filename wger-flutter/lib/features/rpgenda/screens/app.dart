@@ -12,6 +12,7 @@ import 'package:wger/features/rpgenda/screens/home_screen.dart';
 import 'package:wger/features/rpgenda/screens/quests_screen.dart';
 import 'package:wger/features/rpgenda/screens/settings_screen.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/navigation_bar.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
@@ -98,23 +99,32 @@ class _ShellState extends ConsumerState<_Shell> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(rpgendaProvider).requireValue;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Column(
-              children: [
-                Expanded(
-                  child: switch (_tab) {
-                    0 => RpgHistory(data: data),
-                    1 => RpgHome(data: data, onQuests: () => setState(() => _tab = 2)),
-                    2 => RpgQuests(data: data),
-                    _ => const RpgSettings(),
-                  },
-                ),
-                RpgNavigation(selected: _tab, onSelect: (index) => setState(() => _tab = index)),
-              ],
+    return RpgBackground(
+      switch (_tab) {
+        0 => RpgBackdrop.history,
+        1 => RpgBackdrop.home,
+        2 => RpgBackdrop.quests,
+        _ => RpgBackdrop.settings,
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: switch (_tab) {
+                      0 => RpgHistory(data: data),
+                      1 => RpgHome(data: data, onQuests: () => setState(() => _tab = 2)),
+                      2 => RpgQuests(data: data),
+                      _ => const RpgSettings(),
+                    },
+                  ),
+                  RpgNavigation(selected: _tab, onSelect: (index) => setState(() => _tab = index)),
+                ],
+              ),
             ),
           ),
         ),

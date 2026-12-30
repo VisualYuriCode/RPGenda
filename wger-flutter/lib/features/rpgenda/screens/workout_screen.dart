@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/controller.dart';
 import 'package:wger/features/rpgenda/models.dart';
 import 'package:wger/features/rpgenda/screens/catalogue_screen.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -136,6 +137,7 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
       return const Scaffold(body: Center(child: Text('Treino concluído.')));
     }
     return RpgPage(
+      backdrop: RpgBackdrop.workout,
       footer: Row(
         children: [
           Expanded(

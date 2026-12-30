@@ -7,6 +7,7 @@ import 'package:wger/features/exercises/providers/exercises_notifier.dart';
 import 'package:wger/features/exercises/screens/exercise_screen.dart';
 import 'package:wger/features/exercises/widgets/filter_modal.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 import 'package:wger/l10n/generated/app_localizations.dart';
 
@@ -132,183 +133,190 @@ class _ExerciseCatalogueScreenState extends ConsumerState<ExerciseCatalogueScree
         if (available[id] case final Exercise exercise) exercise,
     ];
 
-    return Theme(
-      data: rpgendaTheme(Theme.of(context)),
-      child: Builder(
-        builder: (context) => Scaffold(
-          bottomNavigationBar: widget.selecting
-              ? _selectionActions(
-                  context,
-                  !state.isLoading && !hasError && selection.isNotEmpty,
-                  selection,
-                )
-              : null,
-          body: SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: CustomScrollView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                      sliver: SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            PixelButton(
-                              tone: PixelButtonTone.action,
-                              semanticLabel: i18n.back,
-                              onPressed: () => Navigator.of(context).maybePop(),
-                              child: SvgPicture.asset('assets/rpgenda/back.svg'),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              i18n.rpgendaAllExercises,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 24),
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                Text(
-                                  widget.selecting
-                                      ? i18n.rpgendaSelectedExercises(selection.length)
-                                      : i18n.exercises,
-                                  style: const TextStyle(fontFamily: 'PixelifySans', fontSize: 11),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 24),
-                            Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Positioned.fill(
-                                  child: SvgPicture.asset(
-                                    'assets/rpgenda/input-border.svg',
-                                    fit: BoxFit.fill,
-                                  ),
-                                ),
-                                TextField(
-                                  key: const Key('rpgenda-exercise-search'),
-                                  controller: _search,
-                                  onChanged: _setQuery,
-                                  style: const TextStyle(fontFamily: 'PixelifySans'),
-                                  decoration: InputDecoration(
-                                    hintText: i18n.exerciseName,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    filled: false,
-                                    suffixIcon: IconButton(
-                                      tooltip: i18n.filter,
-                                      color: rpgendaText,
-                                      onPressed: () => showModalBottomSheet<void>(
-                                        context: context,
-                                        isScrollControlled: true,
-                                        useSafeArea: true,
-                                        builder: (_) => const ExerciseFilterModalBody(),
-                                      ),
-                                      icon: const Icon(Icons.filter_alt_outlined),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 24),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (state.isLoading)
-                      const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator()))
-                    else if (hasError)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
+    return RpgBackground(
+      RpgBackdrop.catalogue,
+      child: Theme(
+        data: rpgendaTheme(Theme.of(context)),
+        child: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: Colors.transparent,
+            bottomNavigationBar: widget.selecting
+                ? _selectionActions(
+                    context,
+                    !state.isLoading && !hasError && selection.isNotEmpty,
+                    selection,
+                  )
+                : null,
+            body: SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: CustomScrollView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                        sliver: SliverToBoxAdapter(
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(i18n.rpgendaCatalogueError),
-                              TextButton(
-                                onPressed: () {
-                                  ref.invalidate(exercisesProvider);
-                                  ref.invalidate(exerciseEquipmentProvider);
-                                  ref.invalidate(exerciseCategoriesProvider);
-                                },
-                                child: Text(i18n.rpgendaRetry),
+                              PixelButton(
+                                tone: PixelButtonTone.action,
+                                semanticLabel: i18n.back,
+                                onPressed: () => Navigator.of(context).maybePop(),
+                                child: SvgPicture.asset('assets/rpgenda/back.svg'),
                               ),
+                              const SizedBox(height: 24),
+                              Text(
+                                i18n.rpgendaAllExercises,
+                                style: Theme.of(context).textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: 24),
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  Text(
+                                    widget.selecting
+                                        ? i18n.rpgendaSelectedExercises(selection.length)
+                                        : i18n.exercises,
+                                    style: const TextStyle(
+                                      fontFamily: 'PixelifySans',
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 24),
+                              Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Positioned.fill(
+                                    child: SvgPicture.asset(
+                                      'assets/rpgenda/input-border.svg',
+                                      fit: BoxFit.fill,
+                                    ),
+                                  ),
+                                  TextField(
+                                    key: const Key('rpgenda-exercise-search'),
+                                    controller: _search,
+                                    onChanged: _setQuery,
+                                    style: const TextStyle(fontFamily: 'PixelifySans'),
+                                    decoration: InputDecoration(
+                                      hintText: i18n.exerciseName,
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      filled: false,
+                                      suffixIcon: IconButton(
+                                        tooltip: i18n.filter,
+                                        color: rpgendaText,
+                                        onPressed: () => showModalBottomSheet<void>(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          useSafeArea: true,
+                                          builder: (_) => const ExerciseFilterModalBody(),
+                                        ),
+                                        icon: const Icon(Icons.filter_alt_outlined),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 24),
                             ],
                           ),
                         ),
-                      )
-                    else if (state.filteredExercises.isEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(i18n.rpgendaNoExercises),
-                        ),
-                      )
-                    else
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        sliver: SliverList.builder(
-                          itemCount: state.filteredExercises.length,
-                          itemBuilder: (context, index) {
-                            final exercise = state.filteredExercises[index];
-                            final selected = _selected.containsKey(exercise.id);
-                            final name = exercise
-                                .getTranslation(Localizations.localeOf(context).languageCode)
-                                .name;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Semantics(
-                                selected: widget.selecting ? selected : null,
-                                child: DecoratedBox(
-                                  decoration: const BoxDecoration(color: Color(0xFF060606)),
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 16),
-                                    child: Material(
-                                      color: rpgendaSurface,
-                                      shape: Border.all(
-                                        color: selected && widget.selecting
-                                            ? rpgendaOrange
-                                            : rpgendaSurfaceBorder,
-                                        width: 2,
-                                      ),
-                                      child: InkWell(
-                                        onTap: () => _open(exercise),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 24,
-                                            vertical: 12,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Expanded(child: Text(name)),
-                                              if (widget.selecting && selected)
-                                                const Icon(Icons.check, size: 20),
-                                            ],
+                      ),
+                      if (state.isLoading)
+                        const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator()))
+                      else if (hasError)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              children: [
+                                Text(i18n.rpgendaCatalogueError),
+                                TextButton(
+                                  onPressed: () {
+                                    ref.invalidate(exercisesProvider);
+                                    ref.invalidate(exerciseEquipmentProvider);
+                                    ref.invalidate(exerciseCategoriesProvider);
+                                  },
+                                  child: Text(i18n.rpgendaRetry),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (state.filteredExercises.isEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(i18n.rpgendaNoExercises),
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          sliver: SliverList.builder(
+                            itemCount: state.filteredExercises.length,
+                            itemBuilder: (context, index) {
+                              final exercise = state.filteredExercises[index];
+                              final selected = _selected.containsKey(exercise.id);
+                              final name = exercise
+                                  .getTranslation(Localizations.localeOf(context).languageCode)
+                                  .name;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Semantics(
+                                  selected: widget.selecting ? selected : null,
+                                  child: DecoratedBox(
+                                    decoration: const BoxDecoration(color: Color(0xFF060606)),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 16),
+                                      child: Material(
+                                        color: rpgendaSurface,
+                                        shape: Border.all(
+                                          color: selected && widget.selecting
+                                              ? rpgendaOrange
+                                              : rpgendaSurfaceBorder,
+                                          width: 2,
+                                        ),
+                                        child: InkWell(
+                                          onTap: () => _open(exercise),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 24,
+                                              vertical: 12,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Expanded(child: Text(name)),
+                                                if (widget.selecting && selected)
+                                                  const Icon(Icons.check, size: 20),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                  ],
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    ],
+                  ),
                 ),
               ),
             ),

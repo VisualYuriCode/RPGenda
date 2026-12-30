@@ -5,6 +5,7 @@ import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/rpgenda/controller.dart';
 import 'package:wger/features/rpgenda/models.dart';
 import 'package:wger/features/rpgenda/screens/exercise_editor_screen.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
 
@@ -52,6 +53,7 @@ class _RpgCatalogueState extends ConsumerState<RpgCatalogue> {
         )
         .toList();
     return RpgPage(
+      backdrop: RpgBackdrop.catalogue,
       footer: !selecting
           ? null
           : RpgFooterActions(

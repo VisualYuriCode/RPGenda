@@ -6,6 +6,7 @@ import 'package:wger/features/rpgenda/controller.dart';
 import 'package:wger/features/rpgenda/models.dart';
 import 'package:wger/features/rpgenda/screens/quests_screen.dart';
 import 'package:wger/features/rpgenda/screens/workout_screen.dart';
+import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
 Future<void> showQuest(BuildContext context, RpgQuest quest) => showDialog<void>(
@@ -128,8 +129,12 @@ class _QuestConfirmationState extends ConsumerState<_QuestConfirmation> {
 
 class _QuestPicker extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Escolher quest')),
-    body: SafeArea(child: RpgQuests(data: ref.watch(rpgendaProvider).requireValue)),
+  Widget build(BuildContext context, WidgetRef ref) => RpgBackground(
+    RpgBackdrop.quests,
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Escolher quest')),
+      body: SafeArea(child: RpgQuests(data: ref.watch(rpgendaProvider).requireValue)),
+    ),
   );
 }
