@@ -32,6 +32,10 @@ fi
 # Sobras de envios que caíram no meio do caminho.
 find "$REMOTE" -maxdepth 1 -name 'src.new*' -mmin +120 -exec rm -rf {} +
 
+# Antes do app: se a API não montar, o site publicado fica como está.
+echo ">> Montando a API de contas"
+docker build -q -t rpgenda-api:latest src/rpgenda-api
+
 if ! docker image inspect "$BUILDER" >/dev/null 2>&1; then
     echo ">> Montando a imagem do Flutter $FLUTTER_VERSION (só na primeira vez, demora alguns minutos)"
     docker build -t "$BUILDER" --build-arg "FLUTTER_VERSION=$FLUTTER_VERSION" \
@@ -53,7 +57,10 @@ docker run --rm --cpus 2 --memory 6g \
         #   sempre, inclusive quando nenhum arquivo Dart tinha mudado (caso em que o build
         #   reaproveita o resultado anterior e termina em segundos).
         # --no-pub: o pub get já rodou ali em cima.
-        flutter build web --release --pwa-strategy=none --no-wasm-dry-run --no-pub
+        # RPGENDA_API liga o login: o app passa a pedir conta e a guardar os dados de cada
+        #   usuário na API, que o nginx do site atende em /api.
+        flutter build web --release --pwa-strategy=none --no-wasm-dry-run --no-pub \
+            --dart-define=RPGENDA_API=/api
     '
 echo ">> Build em $((SECONDS - INICIO))s"
 
@@ -75,5 +82,17 @@ cp src/deploy/web/nginx.conf nginx.conf
 docker compose up -d
 docker compose exec -T web nginx -t
 docker compose exec -T web nginx -s reload
+
+echo ">> Conferindo a API de contas"
+for tentativa in $(seq 30); do
+    if docker compose exec -T web wget -qO- http://rpgenda-api:8000/api/health >/dev/null 2>&1; then
+        break
+    fi
+    if [ "$tentativa" = 30 ]; then
+        echo "!! A API de contas não respondeu; veja 'docker compose logs api' em $REMOTE" >&2
+        exit 1
+    fi
+    sleep 1
+done
 
 echo ">> No ar: revisão $(cat www/site/revisao.txt)"

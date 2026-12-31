@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publica o app (Flutter web, modo local) em https://rpgenda.177.7.39.108.sslip.io
+# Publica o app (Flutter web) e a API de contas em https://rpgenda.177.7.39.108.sslip.io
 #
 #   bash deploy/web/deploy.sh
 #
@@ -18,7 +18,7 @@ URL=https://rpgenda.177.7.39.108.sslip.io
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 REV=$(git rev-parse --short HEAD)
-if [ -n "$(git status --porcelain -- wger-flutter deploy/web)" ]; then
+if [ -n "$(git status --porcelain -- wger-flutter deploy/web rpgenda-api)" ]; then
     REV="$REV+alteracoes-locais"
 fi
 REV="$REV $(date -u +%Y-%m-%dT%H:%MZ)"
@@ -27,7 +27,7 @@ REV="$REV $(date -u +%Y-%m-%dT%H:%MZ)"
 # quase metade do envio (só a pasta ios tem 3 MB de ícones e capturas de tela).
 FORA_DO_ENVIO=(android ios macos windows linux test test_data test_driver integration_test
     fastlane flatpak docs tool .github)
-CAMINHOS=(wger-flutter deploy/web)
+CAMINHOS=(wger-flutter deploy/web rpgenda-api)
 for pasta in "${FORA_DO_ENVIO[@]}"; do
     CAMINHOS+=(":(exclude)wger-flutter/$pasta")
 done

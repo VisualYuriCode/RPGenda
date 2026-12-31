@@ -1,4 +1,5 @@
-# Site de teste do RPGenda (Flutter web em modo local) no VPS da Hostinger.
+# Site de teste do RPGenda no VPS da Hostinger: o app (Flutter web, que guarda os dados no
+# aparelho) e a API de contas, que guarda a cópia de cada usuário.
 # O VPS já tem um nginx nas portas 80/443 atendendo outros sites: aqui sobe só um nginx
 # pequeno com os arquivos do build, pendurado na rede daquele com o nome `rpgenda-web`.
 # Quem publica é o deploy.sh; este arquivo é copiado para /root/rpgenda no servidor.
@@ -40,8 +41,47 @@ services:
       proxy:
         aliases:
           - rpgenda-web
+      interna:
+
+  # Contas e dados dos usuários (rpgenda-api). A imagem é montada pelo remote-build.sh.
+  api:
+    image: rpgenda-api:latest
+    restart: unless-stopped
+    # Só o nginx acima fala com a API, por uma rede que os outros projetos do VPS não veem.
+    expose:
+      - "8000"
+    volumes:
+      # O banco (SQLite) e as cópias diárias. Apagar este volume apaga todas as contas.
+      - api-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Cada login calcula um hash de senha de 32 MB, dois por vez no máximo.
+    mem_limit: 256m
+    pids_limit: 100
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=3)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      interna:
+        aliases:
+          - rpgenda-api
+
+volumes:
+  api-data:
 
 networks:
   proxy:
     external: true
     name: ${PROXY_NETWORK:-barber-app_lacasaloka-net}
+  interna:
