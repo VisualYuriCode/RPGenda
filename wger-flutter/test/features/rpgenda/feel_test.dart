@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,19 +76,34 @@ void main() {
   group('hero art', () {
     test('every part is a rectangle inside the canvas and every pixel has a colour', () {
       const dynamic = '1234sdHhEG';
+      void check(RpgSpritePart part, String where) {
+        final width = part.rows.first.length;
+        expect(part.rows.every((row) => row.length == width), isTrue, reason: where);
+        expect(part.x, isNonNegative, reason: where);
+        expect(part.y, isNonNegative, reason: where);
+        expect(part.x + width, lessThanOrEqualTo(rpgSpriteSize), reason: where);
+        expect(part.y + part.rows.length, lessThanOrEqualTo(rpgSpriteSize), reason: where);
+        for (final char in part.rows.join().split('')) {
+          expect(
+            char == '.' || dynamic.contains(char) || rpgHeroFixedColors.containsKey(char),
+            isTrue,
+            reason: '$where: "$char"',
+          );
+        }
+      }
+
       for (final kind in rpgHeroKinds) {
         for (final part in kind.parts) {
-          final width = part.rows.first.length;
-          expect(part.rows.every((row) => row.length == width), isTrue, reason: kind.id);
-          expect(part.x + width, lessThanOrEqualTo(rpgSpriteSize), reason: kind.id);
-          expect(part.y + part.rows.length, lessThanOrEqualTo(rpgSpriteSize), reason: kind.id);
-          for (final char in part.rows.join().split('')) {
-            expect(
-              char == '.' || dynamic.contains(char) || rpgHeroFixedColors.containsKey(char),
-              isTrue,
-              reason: '${kind.id}: "$char"',
-            );
+          check(part, kind.id);
+        }
+        // Every class has something of its own to do, in whole ticks of the sprite's clock.
+        expect(kind.act, isNotEmpty, reason: kind.id);
+        expect(kind.actTick % 100, 0, reason: kind.id);
+        for (final (index, frame) in kind.act.indexed) {
+          for (final part in frame.parts) {
+            check(part, '${kind.id}, frame $index');
           }
+          expect(frame.dx.abs(), lessThanOrEqualTo(1), reason: kind.id);
         }
         expect(kind.color, lessThan(rpgHeroColors.length));
         expect(kind.skin, lessThan(rpgHeroSkins.length));
@@ -322,6 +339,45 @@ void main() {
       // With nothing left moving, this returns instead of timing out.
       await tester.pumpAndSettle();
       expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('each class does something of its own now and then', (tester) async {
+      final app = container(prefs: const RpgPrefs(sound: false));
+      final key = GlobalKey();
+      Widget sprite(RpgHeroKind kind) => Scaffold(
+        body: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: RpgHeroSprite(RpgHeroLook.of(kind), size: 56),
+          ),
+        ),
+      );
+      for (final kind in rpgHeroKinds) {
+        await show(tester, app, sprite(kind));
+        final seen = <String>{};
+        // Ten seconds, a frame of the sprite's clock at a time.
+        for (var tick = 0; tick < 100; tick++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          final bytes = await tester.runAsync(() async {
+            final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+            final image = await boundary.toImage();
+            final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+            image.dispose();
+            return data!.buffer.asUint8List();
+          });
+          seen.add(base64Encode(bytes!));
+        }
+        expect(tester.takeException(), isNull, reason: kind.id);
+        // Breathing and blinking give four pictures, and three times as many when a part
+        // of the portrait glows; any other is a frame of what the class does (the roar
+        // of the barbarian has only three different ones).
+        final glows = kind.parts.any((part) => part.rows.join().contains('G'));
+        expect(
+          seen.length,
+          greaterThanOrEqualTo((glows ? 12 : 4) + 3),
+          reason: '${kind.id}: ${seen.length} pictures',
+        );
+      }
     });
 
     testWidgets('the system setting for reduced motion is respected', (tester) async {

@@ -1,17 +1,19 @@
 // The portraits of the heroes, as text: one character is one pixel on a 28x28 canvas.
 //
 // The style is the one of the first character of the app (the hooded figure of the Figma
-// file, which is the first hero here, pixel for pixel): a bust, a thick dark line around
-// every shape and flat tones. Each hero has a face of its own; the user picks the colour
-// of the outfit, of the skin and of the hair.
+// file, whose cloak every hero wears): a bust, a thick dark line around every shape and
+// flat tones. Each hero has a face of its own; the user picks the colour of the outfit,
+// of the skin and of the hair.
 //
 //   .  nothing        K  the dark line
 //   1 2 3 4  the outfit: highlight, light, the colour itself, shade
 //   s d  the skin and its shade        H h  the hair and its shade
 //   e E  the white and the pupil of an eye (they close in a blink)
-//   W  white     R  red     Y  gold     G  glow (it pulses)
+//   W  white     R  red     Y  gold     S  steel     G  glow (it pulses)
 //
-// A hero is a stack of parts, painted in order. `tool/rpgenda_heroes/preview.mjs` reads
+// A hero is a stack of parts, painted in order. Now and then it does something of its
+// own (the mage's hat throws sparks, the barbarian roars): a list of frames, each one
+// painted over the portrait for a moment. `tool/rpgenda_heroes/preview.mjs` reads
 // this file and writes a picture of every hero, to check the drawing without the app.
 
 class RpgSpritePart {
@@ -23,6 +25,8 @@ class RpgSpritePart {
 /// The side of the canvas, in pixels.
 const rpgSpriteSize = 28;
 
+/// The hood is the one of the original character, pixel for pixel; under it the face was
+/// redrawn as large as the others.
 const _ladino = RpgSpritePart(0, 0, [
   '.......333333...............',
   '.....3333333333.............',
@@ -33,28 +37,21 @@ const _ladino = RpgSpritePart(0, 0, [
   '.3KK..KK33333333333333......',
   '.3K....KKK33K333333333......',
   '3KK.....KKKK33333333333.....',
-  '3K......KK33333KK111111.....',
-  '3K......KK3333K111111111....',
-  '3........KKKK11111HHHHKH....',
-  '3........KK11111HHHHHHHK....',
-  '3........K1111HHHHHKHHHK....',
-  '.3.......HHHHKHHKHHKKHHKH...',
-  '.3....KssssHHKKKKKKKKKKKH...',
-  '.......KsssHHKeEKssssEsKHss.',
-  '........KssHHssssssssssHHs..',
-  '.........KKHHssssssssssHH...',
-  '.........KKHHsssdWWWsssHH...',
-  '...K3333333KHHssdddKssHHK...',
-  '...KKKKK3333KKKssssssKKKK...',
-  '...KKKKKKK3333KKKKKKK33KK...',
-  '....KKKKKKK33333KKKKKK33KK..',
-  '..4444KKKKKK33333KKKKK334K..',
-  '.4444422223K333333KKKK3334K.',
-  '444332222222233333KKKK3334K.',
-  '44333223222444444444333333.K',
+  '3K......KKK111111111111K....',
+  '3K.......KKKKHHHHHHHHHHK....',
+  '3........KKKKHHsHHHsHHHK....',
+  '3........KKKKKKKsssKKKsK..s.',
+  '3.........KKKseEssseEssKsss.',
+  '.3........KKKssssdsssssKds..',
+  '.3.........KKsssddsssssK....',
+  '...........KKsssKWWWWKsK....',
+  '...........KKssssKKKKssK....',
+  '............KdsssssssdK.....',
+  '.............KddsssddK......',
+  '...K3333333KKKKKKKKKKKK.....',
 ]);
 
-/// The cloak of the original, from the neck down: every other hero wears it.
+/// The cloak of the original character, from the neck down: every hero wears it.
 const _body = RpgSpritePart(0, 21, [
   '...KKKKK3333KKKssssssKKKK...',
   '...KKKKKKK3333KKKKKKK33KK...',
@@ -301,6 +298,337 @@ const _goatee = RpgSpritePart(16, 21, [
   '.KK.',
 ]);
 
+// ---------- what each hero does now and then ----------
+
+/// One step of a flourish: what is painted over the portrait for a moment. [dx] pushes
+/// the head that many pixels to the side.
+class RpgHeroFrame {
+  const RpgHeroFrame(this.parts, {this.dx = 0});
+  final List<RpgSpritePart> parts;
+  final int dx;
+}
+
+const _glint = ['.W.', 'WWW', '.W.'];
+const _glintBig = ['..W..', '..W..', 'WWWWW', '..W..', '..W..'];
+const _coin = ['YW', 'YY'];
+const _coinEdge = ['Y', 'Y'];
+const _swordLow = ['..KK..', '.KWSK.', '.KWSK.', '.KWSK.'];
+const _swordMid = ['..KK..', '.KWSK.', '.KWSK.', '.KWSK.', '.KWSK.', '.KWSK.', '.KWSK.', '.KWSK.'];
+const _sword = [
+  '..KK..',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  '.KWSK.',
+  'KYYYYK',
+  '.KYYK.',
+];
+const _spark = ['G'];
+const _starBurst = ['..G..', '..W..', 'GWWWG', '..W..', '..G..'];
+const _arrow = ['RR......', '.RYYYYWW'];
+const _wink = ['ss', 'KK'];
+const _haloSeed = ['GGGG'];
+const _halo = ['.GGGGGGGG.', 'G........G'];
+const _eyeOpen = ['KKK', 'eEe'];
+const _roar = ['KKKKKKKK', 'KWWWWWWK', 'KRRRRRRK', 'KRRRRRRK', 'KKKKKKKK'];
+const _squint = ['KK'];
+const _shoutLeft = ['W.', '.W', '..', 'WW', '..', '.W', 'W.'];
+const _shoutRight = ['.W', 'W.', '..', 'WW', '..', 'W.', '.W'];
+const _flare = ['GGG', 'GWG', 'GGG'];
+const _wispA = ['.G', 'GG', 'G.'];
+const _wispB = ['G.', 'GG', '.G'];
+const _note = ['.WW', '.W.', 'WW.', 'WW.'];
+const _noteGold = ['.YY', '.Y.', 'YY.', 'YY.'];
+
+/// Tosses a coin.
+const _ladinoAct = [
+  RpgHeroFrame([RpgSpritePart(26, 17, _coin)]),
+  RpgHeroFrame([RpgSpritePart(26, 12, _coinEdge)]),
+  RpgHeroFrame([RpgSpritePart(26, 8, _coin)]),
+  RpgHeroFrame([RpgSpritePart(26, 4, _coinEdge)]),
+  RpgHeroFrame([RpgSpritePart(26, 1, _coin)]),
+  RpgHeroFrame([RpgSpritePart(25, 0, _glint)]),
+  RpgHeroFrame([RpgSpritePart(26, 1, _coin)]),
+  RpgHeroFrame([RpgSpritePart(26, 4, _coinEdge)]),
+  RpgHeroFrame([RpgSpritePart(26, 8, _coin)]),
+  RpgHeroFrame([RpgSpritePart(26, 12, _coinEdge)]),
+  RpgHeroFrame([RpgSpritePart(26, 17, _coin)]),
+];
+
+/// Raises the sword, and it gleams.
+const _guerreiroAct = [
+  RpgHeroFrame([RpgSpritePart(1, 16, _swordLow)]),
+  RpgHeroFrame([RpgSpritePart(1, 12, _swordMid)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword), RpgSpritePart(2, 7, _glint)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword), RpgSpritePart(1, 6, _glintBig)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword), RpgSpritePart(2, 7, _glint)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword), RpgSpritePart(2, 11, _glint)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword), RpgSpritePart(2, 14, _glint)]),
+  RpgHeroFrame([RpgSpritePart(1, 8, _sword)]),
+  RpgHeroFrame([RpgSpritePart(1, 12, _swordMid)]),
+  RpgHeroFrame([RpgSpritePart(1, 16, _swordLow)]),
+];
+
+/// The star of the hat bursts into sparks.
+const _magoAct = [
+  RpgHeroFrame([RpgSpritePart(9, 3, _starBurst)]),
+  RpgHeroFrame([
+    RpgSpritePart(9, 3, _starBurst),
+    RpgSpritePart(14, 3, _spark),
+    RpgSpritePart(19, 4, _spark),
+    RpgSpritePart(5, 3, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(9, 3, _starBurst),
+    RpgSpritePart(16, 2, _spark),
+    RpgSpritePart(21, 4, _spark),
+    RpgSpritePart(4, 2, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(9, 3, _starBurst),
+    RpgSpritePart(18, 1, _spark),
+    RpgSpritePart(23, 5, _spark),
+    RpgSpritePart(2, 3, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(9, 3, _starBurst),
+    RpgSpritePart(20, 0, _spark),
+    RpgSpritePart(25, 7, _spark),
+    RpgSpritePart(1, 5, _spark),
+    RpgSpritePart(14, 3, _spark),
+    RpgSpritePart(19, 4, _spark),
+    RpgSpritePart(5, 3, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(16, 2, _spark),
+    RpgSpritePart(21, 4, _spark),
+    RpgSpritePart(4, 2, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(18, 1, _spark),
+    RpgSpritePart(23, 5, _spark),
+    RpgSpritePart(2, 3, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(20, 0, _spark),
+    RpgSpritePart(25, 7, _spark),
+    RpgSpritePart(1, 5, _spark),
+  ]),
+];
+
+/// An arrow flies over her head, and she winks.
+const _arqueiraAct = [
+  RpgHeroFrame([RpgSpritePart(0, 0, _arrow)]),
+  RpgHeroFrame([RpgSpritePart(5, 0, _arrow)]),
+  RpgHeroFrame([RpgSpritePart(10, 0, _arrow)]),
+  RpgHeroFrame([RpgSpritePart(15, 0, _arrow)]),
+  RpgHeroFrame([RpgSpritePart(20, 0, _arrow)]),
+  RpgHeroFrame([]),
+  RpgHeroFrame([RpgSpritePart(19, 12, _wink)]),
+  RpgHeroFrame([RpgSpritePart(19, 12, _wink)]),
+  RpgHeroFrame([RpgSpritePart(19, 12, _wink)]),
+  RpgHeroFrame([RpgSpritePart(19, 12, _wink)]),
+  RpgHeroFrame([RpgSpritePart(19, 12, _wink)]),
+];
+
+/// Opens her eyes under a halo.
+const _clerigaAct = [
+  RpgHeroFrame([RpgSpritePart(13, 0, _haloSeed)]),
+  RpgHeroFrame([RpgSpritePart(10, 0, _halo)]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+    RpgSpritePart(22, 2, _spark),
+    RpgSpritePart(4, 4, _spark),
+    RpgSpritePart(26, 6, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+    RpgSpritePart(6, 2, _spark),
+    RpgSpritePart(24, 4, _spark),
+    RpgSpritePart(2, 7, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+    RpgSpritePart(22, 2, _spark),
+    RpgSpritePart(4, 4, _spark),
+    RpgSpritePart(26, 6, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+    RpgSpritePart(6, 2, _spark),
+    RpgSpritePart(24, 4, _spark),
+    RpgSpritePart(2, 7, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+    RpgSpritePart(22, 2, _spark),
+    RpgSpritePart(4, 4, _spark),
+    RpgSpritePart(26, 6, _spark),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(10, 0, _halo),
+    RpgSpritePart(13, 13, _eyeOpen),
+    RpgSpritePart(19, 13, _eyeOpen),
+  ]),
+  RpgHeroFrame([RpgSpritePart(10, 0, _halo)]),
+  RpgHeroFrame([RpgSpritePart(13, 0, _haloSeed)]),
+];
+
+/// Roars, shaking his head.
+const _barbaroAct = [
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+    RpgSpritePart(1, 11, _shoutLeft),
+    RpgSpritePart(25, 11, _shoutRight),
+  ], dx: 1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+  ], dx: -1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+    RpgSpritePart(1, 11, _shoutLeft),
+    RpgSpritePart(25, 11, _shoutRight),
+  ], dx: 1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+  ], dx: -1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+    RpgSpritePart(1, 11, _shoutLeft),
+    RpgSpritePart(25, 11, _shoutRight),
+  ], dx: 1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+  ], dx: -1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+    RpgSpritePart(1, 11, _shoutLeft),
+    RpgSpritePart(25, 11, _shoutRight),
+  ], dx: 1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+  ], dx: -1),
+  RpgHeroFrame([
+    RpgSpritePart(14, 16, _roar),
+    RpgSpritePart(14, 13, _squint),
+    RpgSpritePart(20, 13, _squint),
+  ]),
+];
+
+/// The eyes flare and souls rise beside him.
+const _necromanteAct = [
+  RpgHeroFrame([RpgSpritePart(14, 11, _flare), RpgSpritePart(19, 11, _flare)]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 11, _flare),
+    RpgSpritePart(19, 11, _flare),
+    RpgSpritePart(0, 16, _wispA),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 11, _flare),
+    RpgSpritePart(19, 11, _flare),
+    RpgSpritePart(0, 13, _wispB),
+    RpgSpritePart(26, 16, _wispA),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 11, _flare),
+    RpgSpritePart(19, 11, _flare),
+    RpgSpritePart(0, 10, _wispA),
+    RpgSpritePart(26, 13, _wispB),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 11, _flare),
+    RpgSpritePart(19, 11, _flare),
+    RpgSpritePart(0, 7, _wispB),
+    RpgSpritePart(26, 10, _wispA),
+    RpgSpritePart(0, 16, _wispA),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 11, _flare),
+    RpgSpritePart(19, 11, _flare),
+    RpgSpritePart(0, 4, _wispA),
+    RpgSpritePart(26, 7, _wispB),
+    RpgSpritePart(0, 13, _wispB),
+    RpgSpritePart(26, 16, _wispA),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(14, 11, _flare),
+    RpgSpritePart(19, 11, _flare),
+    RpgSpritePart(0, 1, _wispB),
+    RpgSpritePart(26, 4, _wispA),
+    RpgSpritePart(0, 10, _wispA),
+    RpgSpritePart(26, 13, _wispB),
+  ]),
+  RpgHeroFrame([
+    RpgSpritePart(26, 1, _wispB),
+    RpgSpritePart(0, 7, _wispB),
+    RpgSpritePart(26, 10, _wispA),
+  ]),
+  RpgHeroFrame([RpgSpritePart(0, 4, _wispA), RpgSpritePart(26, 7, _wispB)]),
+  RpgHeroFrame([RpgSpritePart(0, 1, _wispB), RpgSpritePart(26, 4, _wispA)]),
+  RpgHeroFrame([RpgSpritePart(26, 1, _wispB)]),
+];
+
+/// Notes float up from his song.
+const _bardoAct = [
+  RpgHeroFrame([RpgSpritePart(5, 15, _note)]),
+  RpgHeroFrame([RpgSpritePart(3, 12, _note)]),
+  RpgHeroFrame([RpgSpritePart(4, 9, _note), RpgSpritePart(21, 6, _noteGold)]),
+  RpgHeroFrame([RpgSpritePart(2, 6, _note), RpgSpritePart(23, 3, _noteGold)]),
+  RpgHeroFrame([
+    RpgSpritePart(3, 3, _note),
+    RpgSpritePart(22, 0, _noteGold),
+    RpgSpritePart(5, 15, _noteGold),
+  ]),
+  RpgHeroFrame([RpgSpritePart(1, 0, _note), RpgSpritePart(3, 12, _noteGold)]),
+  RpgHeroFrame([RpgSpritePart(4, 9, _noteGold), RpgSpritePart(21, 6, _note)]),
+  RpgHeroFrame([RpgSpritePart(2, 6, _noteGold), RpgSpritePart(23, 3, _note)]),
+  RpgHeroFrame([RpgSpritePart(3, 3, _noteGold), RpgSpritePart(22, 0, _note)]),
+  RpgHeroFrame([RpgSpritePart(1, 0, _noteGold)]),
+];
+
 // ---------- the heroes ----------
 
 /// A class the user can play as. [color], [skin] and [hair] are what it starts with:
@@ -317,6 +645,8 @@ class RpgHeroKind {
     this.showsHair = true,
     this.eye = 0xFF2A1A12,
     this.glow = const [0xFFBFF6FF, 0xFF4FD2FF],
+    this.act = const [],
+    this.actTick = 100,
   });
   final String id;
   final String name;
@@ -332,6 +662,10 @@ class RpgHeroKind {
 
   /// The bright and the dim colour of what glows.
   final List<int> glow;
+
+  /// What it does now and then, and how many milliseconds each frame of it lasts.
+  final List<RpgHeroFrame> act;
+  final int actTick;
 }
 
 const rpgHeroKinds = [
@@ -339,11 +673,12 @@ const rpgHeroKinds = [
     id: 'ladino',
     name: 'Ladino',
     motto: 'Rápido, silencioso e sempre um passo à frente.',
-    parts: [_ladino],
+    parts: [_body, _ladino],
     color: 0,
     skin: 6,
     hair: 5,
     eye: 0xFF9F831F,
+    act: _ladinoAct,
   ),
   RpgHeroKind(
     id: 'guerreiro',
@@ -354,6 +689,7 @@ const rpgHeroKinds = [
     skin: 2,
     hair: 0,
     showsHair: false,
+    act: _guerreiroAct,
   ),
   RpgHeroKind(
     id: 'mago',
@@ -364,6 +700,7 @@ const rpgHeroKinds = [
     skin: 0,
     hair: 4,
     eye: 0xFF27408C,
+    act: _magoAct,
   ),
   RpgHeroKind(
     id: 'arqueira',
@@ -374,6 +711,7 @@ const rpgHeroKinds = [
     skin: 1,
     hair: 2,
     eye: 0xFF1F5A34,
+    act: _arqueiraAct,
   ),
   RpgHeroKind(
     id: 'cleriga',
@@ -384,6 +722,8 @@ const rpgHeroKinds = [
     skin: 4,
     hair: 0,
     glow: [0xFFFFFFFF, 0xFFFFD23E],
+    act: _clerigaAct,
+    actTick: 200,
   ),
   RpgHeroKind(
     id: 'barbaro',
@@ -393,6 +733,7 @@ const rpgHeroKinds = [
     color: 9,
     skin: 1,
     hair: 1,
+    act: _barbaroAct,
   ),
   RpgHeroKind(
     id: 'necromante',
@@ -404,6 +745,7 @@ const rpgHeroKinds = [
     hair: 0,
     showsHair: false,
     glow: [0xFFD6FFB0, 0xFF6FE043],
+    act: _necromanteAct,
   ),
   RpgHeroKind(
     id: 'bardo',
@@ -413,6 +755,8 @@ const rpgHeroKinds = [
     color: 6,
     skin: 3,
     hair: 0,
+    act: _bardoAct,
+    actTick: 200,
   ),
 ];
 
@@ -462,4 +806,5 @@ const rpgHeroFixedColors = <String, int>{
   'W': 0xFFFFFFFF,
   'R': 0xFFE61B0D,
   'Y': 0xFFF2C14E,
+  'S': 0xFFAEB7C7,
 };

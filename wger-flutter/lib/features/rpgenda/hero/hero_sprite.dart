@@ -13,8 +13,9 @@ bool rpgMotionOn(BuildContext context, WidgetRef ref) =>
     ref.watch(rpgPrefsProvider.select((prefs) => prefs.motion)) &&
     !MediaQuery.disableAnimationsOf(context);
 
-/// The portrait of a hero, alive: it breathes, blinks, and whatever glows on it pulses.
-/// Each time [hops] changes it jumps once.
+/// The portrait of a hero, alive: it breathes, blinks, whatever glows on it pulses, and
+/// every few seconds it does what its class does (see `RpgHeroKind.act`). Each time
+/// [hops] changes it jumps once, and does that too.
 class RpgHeroSprite extends ConsumerStatefulWidget {
   const RpgHeroSprite(this.look, {this.size = 64, this.hops = 0, super.key});
   final RpgHeroLook look;
@@ -30,19 +31,33 @@ class RpgHeroSprite extends ConsumerStatefulWidget {
 class _RpgHeroSpriteState extends ConsumerState<RpgHeroSprite> with SingleTickerProviderStateMixin {
   static var _born = 0;
 
-  late final _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 360));
-  final _clock = Stopwatch();
+  static const _step = 100;
+  static const _rest = (breath: false, blink: false, glow: 0, act: -1);
 
-  /// Heroes on the same screen do not breathe in step.
-  final _offset = (_born++ * 370) % 2400;
+  /// How long a hero waits from one flourish to the next.
+  static const _actEvery = 6400;
+
+  late final _hop = AnimationController(vsync: this, duration: const Duration(milliseconds: 360));
+
+  /// The time this hero has been moving, in milliseconds. Heroes on the same screen do
+  /// not start together, so they neither breathe nor show off in step.
+  int _ms = (_born++ * 370) % 2400;
+
+  /// When the flourish last started, or will: the first one comes soon after the hero
+  /// shows up.
+  late int _actFrom = _ms + 1200 + (_ms * 7) % 1900;
   Timer? _timer;
-  var _pose = (breath: false, blink: false, glow: 0);
+  var _pose = _rest;
 
   @override
   void didUpdateWidget(RpgHeroSprite old) {
     super.didUpdateWidget(old);
     if (widget.hops != old.hops) {
       _hop.forward(from: 0);
+      _actFrom = _ms;
+    } else if (widget.look.kind != old.look.kind) {
+      // A class that was just picked introduces itself.
+      _actFrom = _ms;
     }
   }
 
@@ -53,20 +68,26 @@ class _RpgHeroSpriteState extends ConsumerState<RpgHeroSprite> with SingleTicker
     _timer?.cancel();
     _timer = null;
     if (on) {
-      _clock.start();
-      _timer = Timer.periodic(const Duration(milliseconds: 100), (_) => _tick());
+      _timer = Timer.periodic(const Duration(milliseconds: _step), (_) => _tick());
     } else {
-      _clock.stop();
+      // Called while building: nothing is left half way through a blink or a flourish.
+      _pose = _rest;
     }
   }
 
   void _tick() {
-    final ms = _clock.elapsedMilliseconds + _offset;
+    final ms = _ms += _step;
+    if (ms - _actFrom >= _actEvery) {
+      _actFrom = ms;
+    }
+    final kind = widget.look.kindData;
+    final step = ms < _actFrom ? -1 : (ms - _actFrom) ~/ kind.actTick;
     final pose = (
       breath: (ms ~/ 600).isOdd,
-      blink: ms % 3400 < 150,
+      blink: ms % 3400 < 200,
       // 0 1 2 1: the glow goes up and comes back.
       glow: const [0, 1, 2, 1][(ms ~/ 220) % 4],
+      act: step < kind.act.length ? step : -1,
     );
     if (pose != _pose) {
       setState(() => _pose = pose);
@@ -93,6 +114,7 @@ class _RpgHeroSpriteState extends ConsumerState<RpgHeroSprite> with SingleTicker
             breath: _pose.breath,
             blink: _pose.blink,
             glow: _pose.glow,
+            act: _pose.act,
             // Up and down again, three pixels at the top.
             lift: math.sin(_hop.value * math.pi) * 3,
           ),
@@ -110,11 +132,15 @@ class _HeroPainter extends CustomPainter {
     required this.breath,
     required this.blink,
     required this.glow,
+    required this.act,
     required this.lift,
   });
   final RpgHeroLook look;
   final bool breath, blink;
   final int glow;
+
+  /// The frame of the flourish being shown, or -1.
+  final int act;
   final double lift;
 
   static const _n = rpgSpriteSize;
@@ -123,10 +149,11 @@ class _HeroPainter extends CustomPainter {
   static const _chin = 20;
   static final _grids = <String, _Grid>{};
 
-  /// The parts of a class, flattened into one grid of character codes (0 is empty).
-  static _Grid _grid(RpgHeroKind kind) => _grids.putIfAbsent(kind.id, () {
+  /// The parts of a class, and over them those of a frame of its flourish, flattened into
+  /// one grid of character codes (0 is empty).
+  static _Grid _grid(RpgHeroKind kind, int act) => _grids.putIfAbsent('${kind.id}/$act', () {
     final grid = List.generate(_n, (_) => List.filled(_n, 0));
-    for (final part in kind.parts) {
+    for (final part in [...kind.parts, if (act >= 0) ...kind.act[act].parts]) {
       for (var j = 0; j < part.rows.length; j++) {
         final row = part.rows[j];
         for (var i = 0; i < row.length; i++) {
@@ -167,7 +194,10 @@ class _HeroPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final kind = look.kindData;
-    final grid = _grid(kind);
+    // The class may have changed in the middle of a flourish.
+    final frame = act >= 0 && act < kind.act.length ? act : -1;
+    final grid = _grid(kind, frame);
+    final dx = frame < 0 ? 0 : kind.act[frame].dx;
     final px = size.width / _n;
     final paint = Paint()..isAntiAlias = false;
     // Snapping both edges of a pixel keeps a fractional scale from leaving seams.
@@ -187,10 +217,15 @@ class _HeroPainter extends CustomPainter {
         continue;
       }
       final row = grid[source];
+      // Only the head shakes.
+      final shift = y <= _chin ? dx : 0;
       for (var x = 0; x < _n; x++) {
         final code = row[x];
-        if (code != 0) {
-          canvas.drawRect(cell(x, y - up), paint..color = colors[code] ??= _color(code, kind));
+        if (code != 0 && x + shift >= 0 && x + shift < _n) {
+          canvas.drawRect(
+            cell(x + shift, y - up),
+            paint..color = colors[code] ??= _color(code, kind),
+          );
         }
       }
     }
@@ -202,5 +237,6 @@ class _HeroPainter extends CustomPainter {
       old.breath != breath ||
       old.blink != blink ||
       old.glow != glow ||
+      old.act != act ||
       old.lift != lift;
 }

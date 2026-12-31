@@ -76,15 +76,24 @@ usuário e senha.
   aparece em todos os aparelhos.
 - **Arte:** os heróis são retratos (rosto e ombros) em pixel art escrita como
   texto em [hero_art.dart](wger-flutter/lib/features/rpgenda/hero/hero_art.dart),
-  um caractere por pixel, numa grade de 28x28. O Ladino é o personagem original
-  do Figma, pixel por pixel (pele Goblin, cabelo e roupa Musgo); cada uma das
-  outras classes tem rosto e equipamento próprios sobre a mesma capa. Para ver
-  todos, em todas as cores, sem compilar o app:
-  `node tool/rpgenda_heroes/preview.mjs heroes.png`, dentro de `wger-flutter`.
-- **Animação:** o herói respira, pisca e pula a cada série concluída; as tochas e
-  fogueiras dos cenários tremulam e soltam faíscas; na abertura, morcegos saem do
-  castelo e as estrelas piscam; os botões afundam ao toque. O que se move nos
-  cenários está em
+  um caractere por pixel, numa grade de 28x28. Todos vestem a capa do personagem
+  original do Figma, e cada classe tem rosto e equipamento próprios. O Ladino
+  mantém o capuz do original (com pele Goblin e cabelo e roupa Musgo por padrão)
+  sobre um rosto na mesma escala dos outros. Para ver todos, em todas as cores,
+  sem compilar o app: `node tool/rpgenda_heroes/preview.mjs heroes.png`, dentro
+  de `wger-flutter`. Com `FRAMES=1` na frente, o mesmo comando escreve os quadros
+  de animação de cada herói.
+- **Animação:** o herói respira, pisca e pula a cada série concluída. A cada
+  poucos segundos, e quando pula, cada classe faz o seu gesto: o Ladino joga uma
+  moeda, o Guerreiro ergue a espada, o chapéu do Mago solta faíscas, uma flecha
+  passa pela Arqueira e ela pisca, a Clériga abre os olhos sob uma auréola, o
+  Bárbaro grita, almas sobem ao lado do Necromante e saem notas da canção do
+  Bardo. Os quadros de cada gesto estão no mesmo `hero_art.dart`. Nos cenários,
+  as tochas e fogueiras tremulam e soltam faíscas, e cada lugar tem a sua vida:
+  morcegos e estrela cadente na abertura, rato e aranha na taverna, vaga-lumes
+  no acampamento, goteira na arena, mariposa na vela do escriba, brasas na
+  forja, brilhos no arsenal, engrenagens e vapor na oficina. Os botões afundam
+  ao toque. O que se move nos cenários está em
   [ambience.dart](wger-flutter/lib/features/rpgenda/widgets/ambience.dart), nas
   mesmas coordenadas de `tool/rpgenda_backgrounds/scenes.mjs`.
 - **Som:** efeitos em estilo 8 bits nos botões, ao trocar de aba, ao concluir uma
