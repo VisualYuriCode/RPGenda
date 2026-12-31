@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/theme.dart';
+import 'package:wger/features/rpgenda/widgets/ambience.dart';
 
 /// The pixel-art scene behind each screen. The images are 144x320 (9:20) and are drawn
 /// by `tool/rpgenda_backgrounds/`.
@@ -46,6 +47,7 @@ class RpgBackground extends StatelessWidget {
             ),
           ),
         ),
+        RpgAmbience(backdrop),
         child,
       ],
     ),

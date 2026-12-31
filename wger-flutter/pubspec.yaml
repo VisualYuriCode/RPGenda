@@ -82,6 +82,7 @@ dependencies:
   flutter_timezone: ^5.1.0
   timezone: ^0.11.1
   material_ui: ^1.4.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -129,6 +130,7 @@ flutter:
   assets:
     - assets/rpgenda/
     - assets/rpgenda/backgrounds/
+    - assets/rpgenda/sfx/
     - assets/animations/
     - assets/images/
     - assets/images/muscles/

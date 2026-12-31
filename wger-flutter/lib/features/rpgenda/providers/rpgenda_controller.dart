@@ -1,6 +1,14 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wger/core/local_mode.dart';
 import 'package:wger/features/routines/models/day.dart';
+import 'package:wger/features/rpgenda/account/account_api.dart';
+import 'package:wger/features/rpgenda/account/account_session.dart';
+import 'package:wger/features/rpgenda/account/account_sync.dart';
+import 'package:wger/features/rpgenda/hero/hero_look.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_repository.dart';
 import 'package:wger/features/rpgenda/providers/wger_gateway.dart';
@@ -9,28 +17,211 @@ final rpgendaProvider = AsyncNotifierProvider<RpgendaController, RpgendaData>(
   RpgendaController.new,
 );
 
+/// How the signed-in account's data stands against the server, for the settings screen.
+final rpgSyncStatusProvider = NotifierProvider<RpgSyncStatusNotifier, RpgSyncStatus>(
+  RpgSyncStatusNotifier.new,
+);
+
+class RpgSyncStatusNotifier extends Notifier<RpgSyncStatus> {
+  @override
+  RpgSyncStatus build() => RpgSyncStatus.synced;
+  void set(RpgSyncStatus status) => state = status;
+}
+
 class RpgendaController extends AsyncNotifier<RpgendaData> {
   Future<void> _tail = Future.value();
+  RpgSync? _sync;
+
   @override
   Future<RpgendaData> build() async {
-    final saved = await ref.watch(rpgendaRepositoryProvider).load(includeCatalogue: localMode);
-    return localMode ? saved : ref.read(rpgendaGatewayProvider).load(saved);
+    _sync = null;
+    if (!localMode) {
+      final saved = await ref.watch(rpgendaRepositoryProvider).load();
+      return ref.read(rpgendaGatewayProvider).load(saved);
+    }
+    final accountsEnabled = ref.watch(rpgAccountsEnabledProvider);
+    final account = accountsEnabled ? await ref.watch(rpgAccountProvider.future) : null;
+    if (accountsEnabled && account == null) {
+      // Nobody is signed in: the login screen is up and there is nothing to load.
+      return const RpgendaData();
+    }
+    final repository = ref.watch(rpgendaRepositoryProvider);
+    if (account == null) {
+      return repository.load(includeCatalogue: true);
+    }
+
+    final storage = ref.read(rpgendaStorageProvider);
+    final status = ref.read(rpgSyncStatusProvider.notifier);
+    final accounts = ref.read(rpgAccountProvider.notifier);
+    final sync = RpgSync(
+      api: ref.read(rpgAccountApiProvider),
+      account: account,
+      storage: storage,
+      mergeRemote: _mergeRemote,
+      onExpired: () => unawaited(accounts.expire()),
+      onStatus: (value) {
+        if (ref.mounted) {
+          status.set(value);
+        }
+      },
+    );
+    ref.onDispose(sync.dispose);
+
+    var saved = await repository.read();
+    if (saved != null) {
+      // The device already has this account: open with what is here and catch up with
+      // the server in the background.
+      await sync.start(saved);
+      _sync = sync;
+      sync.refresh();
+      return repository.withCatalogue(saved);
+    }
+
+    // First time this account opens on this device. Without the server's answer there is
+    // no telling an empty account from one whose quests have not arrived, so this waits.
+    // Bookkeeping left by a first run that did not finish would name records this device
+    // no longer has, and those would be sent as deletions.
+    await storage.remove(account.syncKey);
+    await sync.start(const RpgendaData());
+    final RpgRemoteData remote;
+    try {
+      remote = await sync.fetch();
+    } on RpgApiException catch (error) {
+      if (error.unauthorized) {
+        await accounts.expire();
+      }
+      rethrow;
+    }
+    if (remote.records.isNotEmpty) {
+      saved = rpgDataFromRecords(remote.records);
+      await repository.save(saved);
+      await sync.adopted(rpgRecords(saved), remote.rev);
+    } else {
+      // A new account. What this device collected before accounts existed becomes the
+      // account's, once.
+      final device = await _unclaimedDeviceData(storage);
+      saved = device ?? const RpgendaData();
+      await sync.adopted(rpgRecords(saved), remote.rev);
+      if (device != null) {
+        // Owed before it is saved: closing the app between the two must not leave the
+        // account with quests on this device that are never uploaded.
+        await sync.owesEverything();
+      }
+      await repository.save(saved);
+      if (device != null) {
+        await storage.write(rpgDeviceDataClaimedKey, '${account.userId}');
+      }
+    }
+    _sync = sync;
+    unawaited(sync.sync());
+    return repository.withCatalogue(saved);
   }
 
-  Future<void> _change(Future<RpgendaData> Function(RpgendaData) action) {
-    final task = _tail.then((_) async {
-      final next = await action(state.requireValue);
-      await ref.read(rpgendaRepositoryProvider).save(next);
-      state = AsyncData(next);
-    });
-    _tail = task.then<void>((_) {}, onError: (Object _, StackTrace _) {});
-    return task;
+  Future<RpgendaData?> _unclaimedDeviceData(RpgendaStorage storage) async {
+    if (await storage.read(rpgDeviceDataClaimedKey) != null) {
+      return null;
+    }
+    try {
+      return await RpgendaRepository(storage, rpgDeviceDataKey).read();
+    } on Object {
+      // Unreadable leftovers must not keep a new account from opening.
+      return null;
+    }
   }
 
-  int _nextId(Iterable<int> ids) => ids.fold<int>(0, (min, id) => id < min ? id : min) - 1;
+  /// Runs [task] after the changes already queued, so that two of them never read the
+  /// same state and overwrite each other.
+  Future<void> _queue(Future<void> Function() task) {
+    final queued = _tail.then((_) => task());
+    _tail = queued.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return queued;
+  }
+
+  Future<void> _change(Future<RpgendaData> Function(RpgendaData) action) => _queue(() async {
+    final next = await action(state.requireValue);
+    final sync = _sync;
+    final records = await sync?.willSave(next);
+    await ref.read(rpgendaRepositoryProvider).save(next);
+    state = AsyncData(next);
+    if (records != null) {
+      sync!.didSave(records);
+    }
+  });
+
+  /// Brings in what another device of the same account saved.
+  Future<void> _mergeRemote(RpgRemoteData remote) => _queue(() async {
+    final sync = _sync;
+    if (sync == null || !ref.mounted) {
+      return;
+    }
+    final merged = sync.merge(remote);
+    if (mapEquals(merged, sync.records)) {
+      return sync.adopted(merged, remote.rev);
+    }
+    final repository = ref.read(rpgendaRepositoryProvider);
+    final data = await repository.withCatalogue(rpgDataFromRecords(merged));
+    await repository.save(data);
+    if (!ref.mounted) {
+      return;
+    }
+    state = AsyncData(data);
+    await sync.adopted(rpgRecords(data), remote.rev);
+  });
+
+  /// The app is on screen again: fetch what other devices did meanwhile.
+  void refresh() => _sync?.refresh();
+
+  /// Sends what is still owed to the server now. False when something stays unsent.
+  Future<bool> flush() async {
+    final sync = _sync;
+    if (sync == null) {
+      return true;
+    }
+    await _tail;
+    await sync.sync();
+    return sync.clean;
+  }
+
+  /// Signs the account out of this device. Its copy here is removed once the server has
+  /// all of it; anything unsent stays for the next login to send.
+  Future<void> signOut() async {
+    final account = ref.read(rpgAccountProvider).value;
+    final sync = _sync;
+    if (account == null || sync == null) {
+      return;
+    }
+    final storage = ref.read(rpgendaStorageProvider);
+    sync.dispose();
+    _sync = null;
+    if (sync.clean) {
+      await storage.remove(account.dataKey);
+      await storage.remove(account.syncKey);
+    }
+    await ref.read(rpgAccountProvider.notifier).logout();
+  }
+
+  static final _random = Random();
+
+  /// Ids of quests and exercises created here are negative, apart from the catalogue's.
+  /// With an account they are drawn at random: two devices counting down from the same
+  /// number would give the same id to different quests, and one would replace the other.
+  int _nextId(Iterable<int> ids) {
+    if (_sync == null) {
+      return ids.fold<int>(0, (min, id) => id < min ? id : min) - 1;
+    }
+    final taken = ids.toSet();
+    while (true) {
+      final id = -1000 - _random.nextInt(0x7FFFFFF0);
+      if (!taken.contains(id)) {
+        return id;
+      }
+    }
+  }
 
   Future<void> setAgendaEnabled(bool enabled) =>
       _change((data) async => data.copyWith(agendaEnabled: enabled));
+
+  Future<void> setHero(RpgHeroLook hero) => _change((data) async => data.copyWith(hero: hero));
 
   Future<void> toggleRestWeekday(int weekday) => _change((data) async {
     final days = {...data.restWeekdays};

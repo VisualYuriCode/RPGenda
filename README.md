@@ -37,6 +37,65 @@ aparelho. A integração autenticada com o Wger existe no código. A sincroniza�
 de treinos feitos offline e depois conectados ao servidor pelo celular ainda
 precisa de validação de ponta a ponta. A Agenda calcula as sugestões no Flutter.
 
+### Contas
+
+O app pede conta na tela de abertura: **Entrar** ou **Criar conta nova**, com
+usuário e senha.
+
+- **Site:** o `deploy/web/deploy.sh` compila com `--dart-define=RPGENDA_API=/api`.
+  Um build web sem essa definição fica sem login.
+- **APK e demais apps instalados:** já saem com login, sem nenhuma definição
+  (`flutter build apk` basta), e usam a API publicada, a mesma do site. O
+  endereço é `rpgPublishedApiUrl` em
+  [account_api.dart](wger-flutter/lib/features/rpgenda/account/account_api.dart);
+  se o endereço do site mudar, mude ali e gere APKs novos. Para apontar um build
+  para outra API, passe `--dart-define=RPGENDA_API=<endereço completo>`.
+
+- Os dados seguem no aparelho e o app funciona sem rede. A
+  [API de contas](rpgenda-api/app.py) guarda a cópia de cada usuário e a mantém
+  igual entre os aparelhos em que ele entra. O que foi alterado sem conexão é
+  enviado quando a rede volta.
+- Ao criar a primeira conta num aparelho que já tinha treinos do tempo sem
+  login, eles passam para essa conta.
+- **Configurações** mostra a conta, a situação da sincronização e **Sair da
+  conta**.
+- Não há recuperação de senha por e-mail. No servidor, em `/root/rpgenda`:
+  `docker compose exec api python app.py redefinir-senha <usuário>` (ou
+  `excluir-usuario <usuário>`).
+- O banco é um arquivo SQLite no volume `rpgenda_api-data`, com uma cópia por
+  dia da semana em `/data/backups`. Não há backup fora do servidor.
+- Testes da API: `pip install -r requirements-dev.txt && pytest`, dentro de
+  `rpgenda-api`.
+
+### Personagem, som e animação
+
+- **Personagem:** o retrato no topo da Home e do treino é escolhido pelo usuário.
+  Tocar nele (ou **Configurações > Personagem > Trocar**) abre a tela com as oito
+  classes (Ladino, Guerreiro, Mago, Arqueira, Clériga, Bárbaro, Necromante e
+  Bardo) e as cores da pele, do cabelo e da roupa. A escolha faz parte da conta e
+  aparece em todos os aparelhos.
+- **Arte:** os heróis são retratos (rosto e ombros) em pixel art escrita como
+  texto em [hero_art.dart](wger-flutter/lib/features/rpgenda/hero/hero_art.dart),
+  um caractere por pixel, numa grade de 28x28. O Ladino é o personagem original
+  do Figma, pixel por pixel (pele Goblin, cabelo e roupa Musgo); cada uma das
+  outras classes tem rosto e equipamento próprios sobre a mesma capa. Para ver
+  todos, em todas as cores, sem compilar o app:
+  `node tool/rpgenda_heroes/preview.mjs heroes.png`, dentro de `wger-flutter`.
+- **Animação:** o herói respira, pisca e pula a cada série concluída; as tochas e
+  fogueiras dos cenários tremulam e soltam faíscas; na abertura, morcegos saem do
+  castelo e as estrelas piscam; os botões afundam ao toque. O que se move nos
+  cenários está em
+  [ambience.dart](wger-flutter/lib/features/rpgenda/widgets/ambience.dart), nas
+  mesmas coordenadas de `tool/rpgenda_backgrounds/scenes.mjs`.
+- **Som:** efeitos em estilo 8 bits nos botões, ao trocar de aba, ao concluir uma
+  série e ao terminar a quest. Os arquivos ficam em `assets/rpgenda/sfx/` e são
+  gerados por `node tool/rpgenda_sfx/gen.mjs assets/rpgenda/sfx`, sem nenhum som
+  de terceiros. Eles tocam por cima da música do usuário, sem pausá-la.
+- **Configurações > Som e animação** desliga os sons e as animações contínuas
+  naquele aparelho. A opção de reduzir movimento do sistema também é respeitada.
+- Em teste de tela, inclua `quietPrefs` (de `test/features/rpgenda/quiet.dart`)
+  nos overrides: com as animações contínuas ligadas, `pumpAndSettle` não termina.
+
 ## Rotas em uso
 
 ### Navegação do aplicativo

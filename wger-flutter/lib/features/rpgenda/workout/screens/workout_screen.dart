@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wger/features/rpgenda/catalogue/screens/catalogue_screen.dart';
+import 'package:wger/features/rpgenda/feel/sfx.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/widgets/background.dart';
@@ -127,6 +128,9 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
     );
   }
 
+  /// Sets marked as done since the screen opened: the hero jumps for each.
+  var _cheers = 0;
+
   Future<void> _finish() async {
     final active = ref.read(rpgendaProvider).requireValue.active!;
     final pending = active.sets.where((s) => !s.done).length;
@@ -150,6 +154,28 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The workout answers what happens to it: a coin for each set done, a jump from the
+    // hero, and the fanfare when the quest is over.
+    ref.listen(rpgendaProvider, (before, after) {
+      final was = before?.value?.active;
+      if (was == null) {
+        return;
+      }
+      final now = after.value?.active;
+      final sfx = ref.read(rpgSfxProvider);
+      if (now == null) {
+        sfx.play(RpgSound.victory);
+        return;
+      }
+      final doneBefore = was.sets.where((s) => s.done).length;
+      final doneNow = now.sets.where((s) => s.done).length;
+      if (doneNow > doneBefore) {
+        sfx.play(RpgSound.set);
+        setState(() => _cheers++);
+      } else if (doneNow < doneBefore) {
+        sfx.play(RpgSound.unset);
+      }
+    });
     final data = ref.watch(rpgendaProvider).requireValue;
     final active = data.active;
     if (active == null) {
@@ -170,7 +196,7 @@ class _RpgWorkoutScreenState extends ConsumerState<RpgWorkoutScreen> {
       child: ListView(
         controller: _scroll,
         children: [
-          const RpgPlayerHeader(),
+          RpgPlayerHeader(cheers: _cheers),
           const Center(
             child: Text('Quest de hoje', style: TextStyle(fontWeight: FontWeight.bold)),
           ),

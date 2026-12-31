@@ -2,11 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/rpgenda/account/account_api.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_repository.dart';
 import 'package:wger/features/rpgenda/rpgenda_app.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
+
+import 'quiet.dart';
 
 class _MemoryStorage implements RpgendaStorage {
   String? value;
@@ -14,6 +17,8 @@ class _MemoryStorage implements RpgendaStorage {
   Future<String?> read(String key) async => value;
   @override
   Future<void> write(String key, String value) async => this.value = value;
+  @override
+  Future<void> remove(String key) async => value = null;
 }
 
 void main() {
@@ -27,7 +32,12 @@ void main() {
       await (FontLoader(font)..addFont(rootBundle.load('assets/fonts/rpgenda/$file.ttf'))).load();
     }
     final container = ProviderContainer(
-      overrides: [rpgendaStorageProvider.overrideWithValue(_MemoryStorage())],
+      // The screens are measured without accounts, straight into the app.
+      overrides: [
+        rpgendaStorageProvider.overrideWithValue(_MemoryStorage()),
+        rpgApiUrlProvider.overrideWithValue(''),
+        quietPrefs,
+      ],
     );
     addTearDown(container.dispose);
     // The exercise catalogue is a large asset, decoded off the test's fake clock.

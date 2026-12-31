@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/rpgenda/account/account_api.dart';
 import 'package:wger/features/rpgenda/models/agenda.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
@@ -15,6 +16,8 @@ import 'package:wger/features/rpgenda/rpgenda_app.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
+
+import 'quiet.dart';
 
 const bench = RpgExercise(id: 100044, name: 'Supino Reto com Barra - Pegada Média', group: 'Peito');
 const incline = RpgExercise(id: 100344, name: 'Supino Inclinado com Halteres', group: 'Peito');
@@ -32,12 +35,21 @@ class MemoryStorage implements RpgendaStorage {
     }
     this.value = value;
   }
+
+  @override
+  Future<void> remove(String key) async => value = null;
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  ProviderContainer container(MemoryStorage storage) =>
-      ProviderContainer(overrides: [rpgendaStorageProvider.overrideWithValue(storage)]);
+  // These tests are about the app itself, so they run it without accounts.
+  ProviderContainer container(MemoryStorage storage) => ProviderContainer(
+    overrides: [
+      rpgendaStorageProvider.overrideWithValue(storage),
+      rpgApiUrlProvider.overrideWithValue(''),
+      quietPrefs,
+    ],
+  );
 
   test('quest is a day; prescriptions, active session and history survive restart', () async {
     final storage = MemoryStorage();

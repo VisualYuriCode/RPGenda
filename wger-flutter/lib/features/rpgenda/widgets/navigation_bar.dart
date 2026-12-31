@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/rpgenda/feel/sfx.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
 
-class RpgNavigation extends StatelessWidget {
+class RpgNavigation extends ConsumerWidget {
   const RpgNavigation({required this.selected, required this.onSelect});
   final int selected;
   final ValueChanged<int> onSelect;
@@ -13,7 +15,7 @@ class RpgNavigation extends StatelessWidget {
   static const _selectedScale = 1.4;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
     child: SizedBox(
       height: 90,
@@ -29,7 +31,12 @@ class RpgNavigation extends StatelessWidget {
                   child: Tooltip(
                     message: ['Mochila', 'Início', 'Minhas quests', 'Configurações'][i],
                     child: InkWell(
-                      onTap: () => onSelect(i),
+                      onTap: () {
+                        if (selected != i) {
+                          ref.read(rpgSfxProvider).play(RpgSound.tab);
+                        }
+                        onSelect(i);
+                      },
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -70,8 +77,13 @@ class RpgNavigation extends StatelessWidget {
                             child: Center(
                               child: Opacity(
                                 opacity: selected == i ? 1 : .85,
-                                child: SizedBox.fromSize(
-                                  size: _iconSizes[i] * (selected == i ? _selectedScale : 1),
+                                // The chosen icon pops up to its size instead of jumping.
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(end: selected == i ? _selectedScale : 1),
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutBack,
+                                  builder: (context, scale, child) =>
+                                      SizedBox.fromSize(size: _iconSizes[i] * scale, child: child),
                                   child: i == 2
                                       ? const SpriteCrop(
                                           '023e5.png',

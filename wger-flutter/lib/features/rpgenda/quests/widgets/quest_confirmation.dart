@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/rpgenda/feel/sfx.dart';
 import 'package:wger/features/rpgenda/models/rpgenda_data.dart';
 import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/widgets/design.dart';
@@ -74,6 +75,7 @@ class _QuestConfirmationState extends ConsumerState<RpgQuestConfirmation> {
                           try {
                             await ref.read(rpgendaProvider.notifier).selectQuest(widget.quest.id);
                             await ref.read(rpgendaProvider.notifier).startQuest(widget.quest.id);
+                            ref.read(rpgSfxProvider).play(RpgSound.start);
                             if (mounted) {
                               navigator.pop();
                               navigator.push(

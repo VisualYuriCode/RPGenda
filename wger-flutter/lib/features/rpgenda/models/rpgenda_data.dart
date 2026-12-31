@@ -1,4 +1,5 @@
 import 'package:wger/features/routines/models/day.dart';
+import 'package:wger/features/rpgenda/hero/hero_look.dart';
 
 const rpgMuscleGroups = [
   'Peito',
@@ -220,6 +221,7 @@ class RpgendaData {
     this.routineId = -1,
     this.agendaEnabled = false,
     this.restWeekdays = const {},
+    this.hero = const RpgHeroLook(),
   });
   final List<RpgExercise> exercises;
   final List<RpgQuest> quests;
@@ -229,6 +231,9 @@ class RpgendaData {
   final int routineId;
   final bool agendaEnabled;
   final Set<int> restWeekdays;
+
+  /// The character the user plays as.
+  final RpgHeroLook hero;
   RpgQuest? get selectedQuest {
     for (final q in quests) {
       if (q.id == selectedQuestId) {
@@ -257,6 +262,7 @@ class RpgendaData {
     int? routineId,
     bool? agendaEnabled,
     Set<int>? restWeekdays,
+    RpgHeroLook? hero,
   }) => RpgendaData(
     exercises: exercises ?? this.exercises,
     quests: quests ?? this.quests,
@@ -266,6 +272,7 @@ class RpgendaData {
     routineId: routineId ?? this.routineId,
     agendaEnabled: agendaEnabled ?? this.agendaEnabled,
     restWeekdays: restWeekdays ?? this.restWeekdays,
+    hero: hero ?? this.hero,
   );
   Map<String, dynamic> toJson() => {
     'version': 1,
@@ -277,6 +284,7 @@ class RpgendaData {
     'active': active?.toJson(),
     'agendaEnabled': agendaEnabled,
     'restWeekdays': restWeekdays.toList()..sort(),
+    'hero': hero.toJson(),
   };
   factory RpgendaData.fromJson(Map<String, dynamic> j) {
     if (j['version'] != 1) {
@@ -287,6 +295,7 @@ class RpgendaData {
       selectedQuestId: j['selectedQuestId'] as int?,
       agendaEnabled: j['agendaEnabled'] as bool? ?? false,
       restWeekdays: (j['restWeekdays'] as List? ?? const []).cast<int>().toSet(),
+      hero: RpgHeroLook.fromJson(j['hero']),
       exercises: (j['exercises'] as List)
           .map((e) => RpgExercise.fromJson(e as Map<String, dynamic>))
           .toList(),

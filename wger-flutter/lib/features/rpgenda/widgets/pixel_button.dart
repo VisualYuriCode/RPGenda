@@ -1,4 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/rpgenda/feel/sfx.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 
 enum PixelButtonTone { primary, action, danger, neutral, completed }
@@ -8,14 +10,16 @@ enum PixelButtonTone { primary, action, danger, neutral, completed }
 typedef _Palette = ({Color face, Color edge, Color base, Color outline, Color light});
 
 /// A keyboard-accessible button with the two-layer construction from Figma (component
-/// "Botão"): a 44 px face over a base that shows 12 px below it.
-class PixelButton extends StatelessWidget {
+/// "Botão"): a 44 px face over a base that shows 12 px below it. Pressed, the face sinks
+/// into the base, and the button says so with a sound.
+class PixelButton extends ConsumerStatefulWidget {
   const PixelButton({
     required this.child,
     required this.onPressed,
     this.tone = PixelButtonTone.primary,
     this.semanticLabel,
     this.padding = const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+    this.sound,
     super.key,
   });
 
@@ -25,13 +29,54 @@ class PixelButton extends StatelessWidget {
   final String? semanticLabel;
   final EdgeInsets padding;
 
+  /// What a press sounds like. Left out, it follows the [tone]: the blue button confirms,
+  /// the red one cancels, the others tap.
+  final RpgSound? sound;
+
   static const faceHeight = 44.0;
   static const baseHeight = 12.0;
   static const border = 2.0;
 
+  /// How far the face goes down when pressed.
+  static const travel = 8.0;
+
+  @override
+  ConsumerState<PixelButton> createState() => _PixelButtonState();
+}
+
+class _PixelButtonState extends ConsumerState<PixelButton> with SingleTickerProviderStateMixin {
+  late final _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 50),
+    reverseDuration: const Duration(milliseconds: 120),
+  );
+  var _held = false;
+
+  void _down() {
+    _held = true;
+    _press.forward();
+  }
+
+  /// Even the quickest tap goes all the way down before it comes back.
+  void _up() {
+    _held = false;
+    _press.forward().whenCompleteOrCancel(() {
+      if (mounted && !_held) {
+        _press.reverse();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _press.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final _Palette palette = switch (tone) {
+    final onPressed = widget.onPressed;
+    final _Palette palette = switch (widget.tone) {
       PixelButtonTone.primary => (
         face: rpgendaBlue,
         edge: const Color(0xFF81A0FF),
@@ -69,39 +114,65 @@ class PixelButton extends StatelessWidget {
         light: const Color(0xFF323C39),
       ),
     };
+    final sound =
+        widget.sound ??
+        switch (widget.tone) {
+          PixelButtonTone.primary => RpgSound.confirm,
+          PixelButtonTone.danger => RpgSound.cancel,
+          _ => RpgSound.tap,
+        };
+    final button = OutlinedButton(
+      onPressed: onPressed == null
+          ? null
+          : () {
+              ref.read(rpgSfxProvider).play(sound);
+              onPressed();
+            },
+      style: OutlinedButton.styleFrom(
+        backgroundColor: palette.face,
+        disabledBackgroundColor: palette.face,
+        foregroundColor: rpgendaText,
+        disabledForegroundColor: rpgendaText,
+        minimumSize: const Size(48, PixelButton.faceHeight),
+        // The base is drawn around the whole button box, so the box must not
+        // grow to the 48 px tap target.
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: widget.padding,
+        side: BorderSide(color: palette.edge, width: PixelButton.border),
+        shape: const RoundedRectangleBorder(),
+        // GrapeSoda has one weight; asking for bold makes Flutter smear the pixels.
+        textStyle: const TextStyle(
+          fontFamily: 'GrapeSoda',
+          fontSize: 22,
+          height: 19.23 / 22,
+        ),
+      ),
+      child: widget.child,
+    );
     return Semantics(
-      label: semanticLabel,
+      label: widget.semanticLabel,
       child: Opacity(
         opacity: onPressed == null ? 0.5 : 1,
-        child: CustomPaint(
-          painter: _BasePainter(palette, lightLine: false),
-          // The light line sits on the bottom border of the face, so it is painted last.
-          foregroundPainter: _BasePainter(palette, lightLine: true),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: baseHeight),
-            child: OutlinedButton(
-              onPressed: onPressed,
-              style: OutlinedButton.styleFrom(
-                backgroundColor: palette.face,
-                disabledBackgroundColor: palette.face,
-                foregroundColor: rpgendaText,
-                disabledForegroundColor: rpgendaText,
-                minimumSize: const Size(48, faceHeight),
-                // The base is drawn around the whole button box, so the box must not
-                // grow to the 48 px tap target.
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: padding,
-                side: BorderSide(color: palette.edge, width: border),
-                shape: const RoundedRectangleBorder(),
-                // GrapeSoda has one weight; asking for bold makes Flutter smear the pixels.
-                textStyle: const TextStyle(
-                  fontFamily: 'GrapeSoda',
-                  fontSize: 22,
-                  height: 19.23 / 22,
+        child: Listener(
+          onPointerDown: onPressed == null ? null : (_) => _down(),
+          onPointerUp: (_) => _up(),
+          onPointerCancel: (_) => _up(),
+          child: AnimatedBuilder(
+            animation: _press,
+            child: button,
+            builder: (context, child) {
+              // Whole pixels, like everything else on the screen.
+              final sink = (_press.value * PixelButton.travel).roundToDouble();
+              return CustomPaint(
+                painter: _BasePainter(palette, sink, lightLine: false),
+                // The light line sits on the bottom border of the face, so it is painted last.
+                foregroundPainter: _BasePainter(palette, sink, lightLine: true),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: PixelButton.baseHeight),
+                  child: Transform.translate(offset: Offset(0, sink), child: child),
                 ),
-              ),
-              child: child,
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -110,15 +181,18 @@ class PixelButton extends StatelessWidget {
 }
 
 class _BasePainter extends CustomPainter {
-  const _BasePainter(this.palette, {required this.lightLine});
+  const _BasePainter(this.palette, this.sink, {required this.lightLine});
   final _Palette palette;
+
+  /// How far down the pressed face has pushed the top of the base.
+  final double sink;
   final bool lightLine;
 
   @override
   void paint(Canvas canvas, Size size) {
     const b = PixelButton.border;
     // The base starts under the bottom border of the face.
-    final top = size.height - PixelButton.baseHeight - b;
+    final top = size.height - PixelButton.baseHeight - b + sink;
     final paint = Paint()..isAntiAlias = false;
     if (lightLine) {
       canvas.drawRect(Rect.fromLTWH(0, top, size.width, b), paint..color = palette.light);
@@ -132,7 +206,8 @@ class _BasePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BasePainter old) => old.palette != palette || old.lightLine != lightLine;
+  bool shouldRepaint(_BasePainter old) =>
+      old.palette != palette || old.sink != sink || old.lightLine != lightLine;
 }
 
 /// The red "x" that cancels a page (Figma: Botão, Propriedade 1=Fechar).
@@ -157,7 +232,7 @@ class PixelCloseButton extends StatelessWidget {
 
 /// The orange "+ Adicionar" button (Figma: Botão, Estado=Padrão). Its outline is pixel art
 /// with stepped corners, drawn on a grid of 1.5 px.
-class PixelNotchButton extends StatelessWidget {
+class PixelNotchButton extends ConsumerWidget {
   const PixelNotchButton({
     required this.label,
     required this.onPressed,
@@ -172,7 +247,7 @@ class PixelNotchButton extends StatelessWidget {
   static const height = 39 * _u;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context, WidgetRef ref) => Semantics(
     label: semanticLabel,
     child: Opacity(
       opacity: onPressed == null ? 0.5 : 1,
@@ -183,7 +258,12 @@ class PixelNotchButton extends StatelessWidget {
           child: ClipPath(
             clipper: const _NotchClipper(),
             child: TextButton(
-              onPressed: onPressed,
+              onPressed: onPressed == null
+                  ? null
+                  : () {
+                      ref.read(rpgSfxProvider).play(RpgSound.tap);
+                      onPressed!();
+                    },
               style: TextButton.styleFrom(
                 foregroundColor: rpgendaText,
                 disabledForegroundColor: rpgendaText,

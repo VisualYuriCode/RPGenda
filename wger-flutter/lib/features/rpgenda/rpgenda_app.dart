@@ -7,6 +7,9 @@ import 'package:wger/core/local_mode.dart';
 import 'package:wger/core/splash_screen.dart';
 import 'package:wger/features/account/providers/timezone_sync.dart';
 import 'package:wger/features/health/providers/health_sync.dart';
+import 'package:wger/features/rpgenda/account/account_api.dart';
+import 'package:wger/features/rpgenda/account/account_session.dart';
+import 'package:wger/features/rpgenda/account/screens/login_screen.dart';
 import 'package:wger/features/rpgenda/bag/screens/bag_screen.dart';
 import 'package:wger/features/rpgenda/home/screens/home_screen.dart';
 import 'package:wger/features/rpgenda/models/agenda.dart';
@@ -55,11 +58,18 @@ class _RpgendaAppState extends ConsumerState<RpgendaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(rpgendaProvider);
+    // With accounts, the data on screen belongs to whoever is signed in: nothing loads
+    // before that is known, and nobody signed in means the login screen.
+    final accounts = ref.watch(rpgAccountsEnabledProvider);
+    final account = accounts ? ref.watch(rpgAccountProvider) : null;
+    // Watched from the first frame, so the data loads behind the splash screen.
+    final data = accounts && account?.value == null ? null : ref.watch(rpgendaProvider);
     return Theme(
       data: rpgendaTheme(Theme.of(context)),
-      child: !_ready
+      child: !_ready || (account?.isLoading ?? false)
           ? const SplashScreen()
+          : data == null
+          ? const RpgLoginScreen()
           : data.when(
               loading: () => const SplashScreen(),
               error: (error, _) => Scaffold(
@@ -78,6 +88,14 @@ class _RpgendaAppState extends ConsumerState<RpgendaApp> {
                             onPressed: () => ref.invalidate(rpgendaProvider),
                             child: const Text('Tentar novamente'),
                           ),
+                          if (accounts) ...[
+                            const SizedBox(height: 12),
+                            PixelButton(
+                              tone: PixelButtonTone.neutral,
+                              onPressed: () => ref.read(rpgAccountProvider.notifier).logout(),
+                              child: const Text('Sair da conta'),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -123,6 +141,7 @@ class _ShellState extends ConsumerState<_Shell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshDay();
+      ref.read(rpgendaProvider.notifier).refresh();
     }
   }
 
@@ -153,16 +172,25 @@ class _ShellState extends ConsumerState<_Shell> with WidgetsBindingObserver {
               child: Column(
                 children: [
                   Expanded(
-                    child: switch (_tab) {
-                      0 => RpgBag(data: data, agenda: agenda),
-                      1 => RpgHomeScreen(
-                        data: data,
-                        agenda: agenda,
-                        onNewWorkout: () => setState(() => _tab = 2),
+                    // One tab fades into the next.
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      layoutBuilder: (current, previous) =>
+                          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+                      child: KeyedSubtree(
+                        key: ValueKey(_tab),
+                        child: switch (_tab) {
+                          0 => RpgBag(data: data, agenda: agenda),
+                          1 => RpgHomeScreen(
+                            data: data,
+                            agenda: agenda,
+                            onNewWorkout: () => setState(() => _tab = 2),
+                          ),
+                          2 => RpgQuestsScreen(data: data),
+                          _ => const RpgSettingsScreen(),
+                        },
                       ),
-                      2 => RpgQuestsScreen(data: data),
-                      _ => const RpgSettingsScreen(),
-                    },
+                    ),
                   ),
                   RpgNavigation(selected: _tab, onSelect: (index) => setState(() => _tab = index)),
                 ],

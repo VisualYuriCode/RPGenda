@@ -19,6 +19,8 @@ import 'package:wger/l10n/localizations_delegates.dart';
 
 import '../../../test_data/exercises.dart';
 
+import 'quiet.dart';
+
 class _SeededExercises extends Exercises {
   _SeededExercises(this.source);
 
@@ -47,6 +49,7 @@ void main() {
         exerciseCategoriesProvider.overrideWith((ref) => Stream.value(const [testCategoryLegs])),
         exerciseEquipmentProvider.overrideWith((ref) => Stream.value(const [testEquipmentBench])),
         networkStatusProvider.overrideWithValue(online),
+        quietPrefs,
       ],
       child: MaterialApp(
         locale: const Locale('pt', 'BR'),

@@ -1,5 +1,14 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wger/features/rpgenda/account/account_session.dart';
+import 'package:wger/features/rpgenda/feel/sfx.dart';
+import 'package:wger/features/rpgenda/hero/hero_look.dart';
+import 'package:wger/features/rpgenda/hero/hero_sprite.dart';
+import 'package:wger/features/rpgenda/hero/screens/hero_screen.dart';
+import 'package:wger/features/rpgenda/providers/rpgenda_controller.dart';
 import 'package:wger/features/rpgenda/theme.dart';
 import 'package:wger/features/rpgenda/widgets/background.dart';
 import 'package:wger/features/rpgenda/widgets/pixel_button.dart';
@@ -330,6 +339,7 @@ void rpgError(BuildContext context, Object error) {
     RegExp(r'^(Invalid argument\(s\)|Bad state|Exception): '),
     '',
   );
+  ProviderScope.containerOf(context, listen: false).read(rpgSfxProvider).play(RpgSound.error);
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
@@ -432,23 +442,86 @@ class Paper extends StatelessWidget {
   );
 }
 
-class RpgPlayerHeader extends StatelessWidget {
-  const RpgPlayerHeader({super.key});
+/// The seven hearts of the header. A beat runs along them every few seconds.
+class _Hearts extends ConsumerStatefulWidget {
+  const _Hearts();
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+  ConsumerState<_Hearts> createState() => _HeartsState();
+}
+
+class _HeartsState extends ConsumerState<_Hearts> with SingleTickerProviderStateMixin {
+  late final _beat = AnimationController(vsync: this, duration: const Duration(seconds: 4));
+
+  @override
+  void dispose() {
+    _beat.dispose();
+    super.dispose();
+  }
+
+  /// The wave takes the first second of the cycle, one heart after another.
+  double _swell(int heart) {
+    final beat = (_beat.value * 4 - heart * 0.09) / 0.36;
+    return beat > 0 && beat < 1 ? 1 + 0.28 * math.sin(beat * math.pi) : 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = rpgMotionOn(context, ref);
+    if (on && !_beat.isAnimating) {
+      _beat.repeat();
+    } else if (!on && _beat.isAnimating) {
+      _beat
+        ..stop()
+        ..value = 0;
+    }
+    return AnimatedBuilder(
+      animation: _beat,
+      builder: (context, _) => Row(
+        children: [
+          for (var i = 0; i < 7; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 3),
+              child: Transform.scale(
+                scale: _swell(i),
+                child: SvgPicture.asset('${rpgAssets}1b253.svg', width: 14.45, height: 13.137),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class RpgPlayerHeader extends ConsumerWidget {
+  const RpgPlayerHeader({this.cheers = 0, super.key});
+
+  /// The hero jumps each time this number changes: a set done, an exercise finished.
+  final int cheers;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    // The portrait is 84 px (three screen pixels for each of its own): with this, the
+    // header keeps the 112 px it always had, and the hero has room to jump.
+    padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
     child: Row(
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2)),
-          child: const SpriteCrop(
-            'f6805.png',
-            scaleX: 2.5093,
-            scaleY: 2.5093,
-            left: -.6481,
-            top: -.3791,
+        // The portrait stands free on the scene, with no frame, and opens its own screen.
+        Semantics(
+          button: true,
+          label: 'Personagem',
+          child: InkWell(
+            onTap: () {
+              ref.read(rpgSfxProvider).play(RpgSound.hop);
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const RpgHeroScreen()),
+              );
+            },
+            child: RpgHeroSprite(
+              ref.watch(rpgendaProvider.select((data) => data.value?.hero)) ?? const RpgHeroLook(),
+              size: 84,
+              hops: cheers,
+            ),
           ),
         ),
         const SizedBox(width: 16),
@@ -456,24 +529,14 @@ class RpgPlayerHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Aventureiro',
-                style: TextStyle(fontFamily: 'Inter', fontSize: 22, color: Colors.white),
+              Text(
+                ref.watch(rpgAccountProvider).value?.username ?? 'Aventureiro',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontFamily: 'Inter', fontSize: 22, color: Colors.white),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  for (var i = 0; i < 7; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 3),
-                      child: SvgPicture.asset(
-                        '${rpgAssets}1b253.svg',
-                        width: 14.45,
-                        height: 13.137,
-                      ),
-                    ),
-                ],
-              ),
+              const _Hearts(),
             ],
           ),
         ),
